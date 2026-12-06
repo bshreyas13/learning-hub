@@ -26,6 +26,8 @@
   }
   function dayOf(t) { return Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / DAY); }
 
+  function notify() { try { document.dispatchEvent(new CustomEvent('lc:record')); } catch (e) { /* no DOM */ } }
+
   /* ---------- Lab API ---------- */
   var Lab = {
     get: function (id) { return load().items[id] || null; },
@@ -49,7 +51,7 @@
       it.log.push({ t: now, ok: entry.ok, conf: entry.conf, text: entry.text || '' });
       if (it.log.length > 20) it.log.splice(0, it.log.length - 20);
       var sr = it.sr, today = dayOf(now);
-      if (entry.ok === null || entry.ok === undefined) { save(); return it; }   // skips don't schedule
+      if (entry.ok === null || entry.ok === undefined) { save(); notify(); return it; }   // skips don't schedule
       var first = it.log.filter(function (e) { return e.ok !== null; }).length === 1;
       if (entry.ok === 1) {
         if (sr.lastOkDay !== today) { sr.sessionsOk += 1; sr.lastOkDay = today; }
@@ -62,6 +64,7 @@
         sr.star = entry.conf === 3;                                // confident miss
       }
       save();
+      notify();
       return it;
     },
 
@@ -180,6 +183,7 @@
     Lab.seen(id, meta);
 
     var sec = el('section', 'lc-check');
+    sec.setAttribute('data-lc-id', id);
     sec.id = det.id || '';
     sec.setAttribute('aria-labelledby', nid('lcq'));
     var qid = sec.getAttribute('aria-labelledby');
@@ -292,6 +296,7 @@
     var prior = item.log.length ? item.log[item.log.length - 1].text : '';
 
     var sec = el('section', 'lc-explain');
+    sec.setAttribute('data-lc-id', id);
     if (box.id) sec.id = box.id;
     var qid = nid('lcq');
     sec.setAttribute('aria-labelledby', qid);
@@ -345,47 +350,60 @@
   /* ---------- 4.2 predict gate ---------- */
   function buildPredict(g) {
     var id = g.getAttribute('data-id');
-    var prompt = g.getAttribute('data-prompt');
+    var basePrompt = g.getAttribute('data-prompt') || '';
+    var numeric = g.hasAttribute('data-numeric');
     var options = (g.getAttribute('data-options') || '').split('|').filter(Boolean);
-    if (!id || !prompt || !options.length) return;
-    var meta = { week: Number(g.getAttribute('data-week')) || 0, kind: 'predict', step: g.getAttribute('data-step') || 'understand', href: hrefFor(g), prompt: prompt };
+    if (!id || (!numeric && !options.length)) return;
+    var meta = { week: Number(g.getAttribute('data-week')) || 0, kind: 'predict', step: g.getAttribute('data-step') || 'understand', href: hrefFor(g), prompt: basePrompt };
     Lab.seen(id, meta);
     var lockedMsg = g.getAttribute('data-locked') || 'Now run it and see.';
-    var ctl = document.getElementById(g.getAttribute('data-for') || '');
-    var st = 'idle', value = null;
+    var ctls = (g.getAttribute('data-for') || '').split(',').map(function (n) { return document.getElementById(n.trim()); }).filter(Boolean);
+    var st = 'idle', value = null, prompt = basePrompt;
     var form = el('div'), out = el('p', 'lc-pred-out');
     out.setAttribute('role', 'status'); out.setAttribute('aria-live', 'polite');
     g.textContent = '';
     g.appendChild(form); g.appendChild(out);
-    function setCtl(dis) { if (ctl) ctl.disabled = dis; }
+    function setCtl(dis) { ctls.forEach(function (c) { c.disabled = dis; }); }
+    function focusCtl() { if (ctls[0] && ctls[0].focus) ctls[0].focus(); }
+    function tag() { return el('span', 'lc-tag lc-tag--predict', 'Predict first'); }
 
-    function open() {
+    function close() { st = 'closed'; value = null; out.textContent = ''; out.className = 'lc-pred-out'; form.textContent = ''; g.hidden = true; }
+
+    function open(e) {
+      if (e && e.detail && e.detail.prompt) prompt = e.detail.prompt;
       st = 'open'; value = null; out.textContent = ''; out.className = 'lc-pred-out'; form.textContent = '';
       if (Lab.pref('predictions') === false) { st = 'off'; g.hidden = true; setCtl(false); return; }
       g.hidden = false; setCtl(true);
-      form.appendChild(el('span', 'lc-tag lc-tag--predict', 'Predict first'));
+      form.appendChild(tag());
       var fs = el('fieldset'); fs.className = 'lc-pfs';
-      var lg = el('legend', null, prompt); fs.appendChild(lg);
-      var chips = el('div', 'lc-chips'); fs.appendChild(chips);
-      var gname = nid('lcp');
-      options.forEach(function (o) {
-        var l = el('label', 'lc-chip'), r = el('input');
-        r.type = 'radio'; r.name = gname; r.value = o;
-        r.addEventListener('change', function () { value = o; lock.disabled = false; });
-        l.appendChild(r); l.appendChild(document.createTextNode(o)); chips.appendChild(l);
-      });
-      var acts = el('div', 'lc-actions');
+      fs.appendChild(el('legend', null, prompt));
       var lock = el('button', null, 'Lock in prediction'); lock.type = 'button'; lock.disabled = true;
+      if (numeric) {
+        var iid = nid('lcn');
+        var lab = el('label', 'vh', 'Your prediction (a whole number)'); lab.setAttribute('for', iid);
+        var inp = el('input'); inp.type = 'number'; inp.id = iid; inp.min = '1'; inp.step = '1'; inp.className = 'lc-num';
+        inp.addEventListener('input', function () { var n = Number(inp.value); value = inp.value.trim() !== '' && isFinite(n) ? String(n) : null; lock.disabled = value === null; });
+        fs.appendChild(lab); fs.appendChild(inp);
+      } else {
+        var chips = el('div', 'lc-chips'); fs.appendChild(chips);
+        var gname = nid('lcp');
+        options.forEach(function (o) {
+          var l = el('label', 'lc-chip'), r = el('input');
+          r.type = 'radio'; r.name = gname; r.value = o;
+          r.addEventListener('change', function () { value = o; lock.disabled = false; });
+          l.appendChild(r); l.appendChild(document.createTextNode(o)); chips.appendChild(l);
+        });
+      }
+      var acts = el('div', 'lc-actions');
       var skip = el('button', 'secondary', 'Skip prediction'); skip.type = 'button';
       acts.appendChild(lock); acts.appendChild(skip);
       form.appendChild(fs); form.appendChild(acts);
       lock.addEventListener('click', function () {
         st = 'locked';
         form.textContent = '';
-        form.appendChild(el('span', 'lc-tag lc-tag--predict', 'Predict first'));
+        form.appendChild(tag());
         form.appendChild(el('p', 'lc-result', 'Your prediction: ' + value + '. ' + lockedMsg));
-        setCtl(false);
-        if (ctl && ctl.focus) ctl.focus();
+        setCtl(false); focusCtl();
         g.dispatchEvent(new CustomEvent('lc:predicted', { bubbles: true, detail: { value: value } }));
       });
       skip.addEventListener('click', function () {
@@ -393,12 +411,12 @@
         Lab.record(id, meta, { ok: null, conf: 2, text: '' });
         form.textContent = '';
         form.appendChild(el('p', 'lc-hint', 'Prediction skipped. You can predict next time.'));
-        setCtl(false);
-        if (ctl && ctl.focus) ctl.focus();
+        setCtl(false); focusCtl();
       });
     }
 
     g.addEventListener('lc:open', open);
+    g.addEventListener('lc:close', close);
     g.addEventListener('lc:resolve', function (e) {
       if (st !== 'locked') return;
       var actual = String(e.detail && e.detail.actual);
@@ -409,7 +427,7 @@
       out.textContent = 'You predicted ' + value + ' — actual ' + actual + '. ' + (ok ? '✓ Matches your prediction.' : 'Different from your prediction — worth a second look at why.');
     });
     document.addEventListener('lc:prefs', function () { if (st === 'open' || st === 'off') open(); });
-    open();
+    if (g.getAttribute('data-start') === 'closed') close(); else open();
   }
 
   function predictToggle() {
@@ -426,12 +444,110 @@
     label(); p.appendChild(b); foot.appendChild(p);
   }
 
+  /* ---------- 4.4 section rail + focus mode ---------- */
+  function buildRail() {
+    var nav = document.querySelector('nav.lc-rail');
+    if (!nav) return;
+    var focusable = nav.getAttribute('data-focus') === 'on';
+    var links = Array.prototype.slice.call(nav.querySelectorAll('a[href^="#"]'));
+    var secs = [];
+    links.forEach(function (a) {
+      var sec = document.getElementById(a.getAttribute('href').slice(1));
+      if (sec) { sec.classList.add('lc-section'); secs.push({ a: a, sec: sec }); }
+    });
+    if (!secs.length) return;
+
+    function itemsOf(sec) {
+      var ids = [];
+      Array.prototype.forEach.call(sec.querySelectorAll('[data-lc-id],.lc-predict[data-id]'), function (n) {
+        var isGate = n.classList.contains('lc-predict');
+        if (isGate && Lab.pref('predictions') === false) return;
+        ids.push(isGate ? n.getAttribute('data-id') : n.getAttribute('data-lc-id'));
+      });
+      return ids;
+    }
+    function paintDone() {
+      secs.forEach(function (x) {
+        var ids = itemsOf(x.sec);
+        var done = ids.length > 0 && ids.every(function (i) {
+          var it = Lab.get(i);
+          return it && it.log.some(function (e) { return e.ok !== null && e.ok !== undefined; });
+        });
+        Array.prototype.forEach.call(x.a.querySelectorAll('.lc-tick'), function (n) { n.remove(); });
+        x.a.classList.toggle('lc-done', done);
+        if (done) {
+          var t = el('span', 'lc-tick', '✓'); t.setAttribute('aria-hidden', 'true');
+          x.a.appendChild(document.createTextNode(' ')); x.a.appendChild(t);
+          x.a.appendChild(el('span', 'vh', ' (done)'));
+        }
+      });
+    }
+    function setCurrent(sec) {
+      secs.forEach(function (x) { if (x.sec === sec) x.a.setAttribute('aria-current', 'location'); else x.a.removeAttribute('aria-current'); });
+    }
+
+    var focus = focusable && Lab.pref('focusMode') !== false;
+    var cur = secs[0].sec;
+    function apply(scroll) {
+      secs.forEach(function (x) { x.sec.hidden = focus && x.sec !== cur; });
+      document.documentElement.classList.toggle('lc-focus', focus);
+      if (focus) setCurrent(cur);
+      if (scroll) { cur.scrollIntoView(); var h = cur.querySelector('h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+    }
+    function secOf(node) { var n = node; while (n && !(n.classList && n.classList.contains('lc-section'))) n = n.parentNode; return n; }
+    function route(scroll) {
+      var h = location.hash.slice(1);
+      var t = h ? document.getElementById(h) : null;
+      var sec = t ? secOf(t) : null;
+      if (sec) cur = sec;
+      apply(false);
+      if (t && scroll && sec) t.scrollIntoView();
+    }
+
+    if (focusable) {
+      secs.forEach(function (x, i) {
+        var nxt = secs[i + 1];
+        if (!nxt) return;
+        var wrap = el('div', 'lc-continue');
+        var b = el('button', null, 'Continue to ' + nxt.a.textContent.replace(/\s*✓.*$/, '').trim() + ' →');
+        b.type = 'button';
+        b.addEventListener('click', function () { cur = nxt.sec; apply(true); try { history.replaceState(null, '', '#' + nxt.sec.id); } catch (e) { /* ignore */ } });
+        wrap.appendChild(b); x.sec.appendChild(wrap);
+      });
+      var tg = el('button', 'secondary lc-focus-toggle'); tg.type = 'button';
+      var lab = function () { tg.textContent = 'Focus mode: ' + (focus ? 'on' : 'off'); tg.setAttribute('aria-pressed', String(focus)); };
+      tg.addEventListener('click', function () { focus = !focus; Lab.pref('focusMode', focus); lab(); apply(false); });
+      lab(); nav.appendChild(tg);
+      window.addEventListener('hashchange', function () { route(true); });
+    }
+    secs.forEach(function (x) {
+      x.a.addEventListener('click', function () { if (focus) { cur = x.sec; } });
+    });
+
+    if ('IntersectionObserver' in window) {
+      var vis = {};
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { vis[en.target.id] = en.isIntersecting; });
+        if (focus) return;
+        for (var i = 0; i < secs.length; i++) { if (vis[secs[i].sec.id]) { setCurrent(secs[i].sec); return; } }
+      }, { rootMargin: '-15% 0px -60% 0px' });
+      secs.forEach(function (x) { io.observe(x.sec); });
+    }
+
+    document.addEventListener('lc:record', paintDone);
+    document.addEventListener('lc:prefs', paintDone);
+    paintDone();
+    route(true);
+    if (!focus && !location.hash) setCurrent(secs[0].sec);
+  }
+
   function init() {
     Array.prototype.forEach.call(document.querySelectorAll('details.lc-check'), buildCheck);
     Array.prototype.forEach.call(document.querySelectorAll('.lc-explain[data-prompt]'), buildExplain);
     var gates = document.querySelectorAll('.lc-predict[data-id]');
     Array.prototype.forEach.call(gates, buildPredict);
     if (gates.length) predictToggle();
+    buildRail();
     save();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

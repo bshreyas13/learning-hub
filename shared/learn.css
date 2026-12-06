@@ -63,6 +63,24 @@
 .lc-prefs{margin:12px 0 0}
 .lc-prefs button{min-height:44px}
 
+/* ---- section rail + focus mode ---- */
+.lc-layout{max-width:1340px;margin:0 auto}
+nav.lc-rail{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;max-width:1080px;margin:0 auto;padding:0 28px 8px}
+.lc-rail a{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 10px;border-left:3px solid transparent;color:var(--muted);text-decoration:none;font-weight:500}
+.lc-rail a:hover{color:var(--ink);text-decoration:underline}
+.lc-rail a[aria-current="location"]{border-left-color:var(--orange-600);color:var(--ink);font-weight:700}
+.lc-rail .lc-tick{color:var(--teal-700);font-weight:700}
+.lc-focus-toggle{min-height:44px}
+.lc-section[hidden]{display:none!important}
+.lc-continue{margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+.lc-num{width:9em;font:inherit;padding:9px;border:1px solid #71878f;border-radius:8px;margin:2px 0 8px;display:block}
+@media(min-width:1000px){
+  .lc-layout{display:grid;grid-template-columns:230px minmax(0,1080px)}
+  nav.lc-rail{position:sticky;top:12px;align-self:start;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:2px;max-width:none;margin:0;padding:28px 0 12px 28px;max-height:100vh;overflow:auto}
+  .lc-layout main{margin:0;max-width:none}
+  .lc-has-rail header,.lc-has-rail footer{max-width:1340px;padding-left:258px}
+}
+
 /* printed copy of the model answer (JS-built components) */
 .lc-print{display:none}
 
@@ -72,6 +90,8 @@ details.lc-check{padding:4px 18px}
 @media(max-width:650px){.lc-compare{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 @media print{
+  [hidden].lc-section{display:block!important}
+  .lc-continue,.lc-rail{display:none!important}
   .lc-predict,.lc-prefs{display:none!important}
   .lc-print{display:block!important}
   .lc-chips,.lc-chip,.lc-actions,.lc-check textarea,.lc-explain textarea{display:none}
