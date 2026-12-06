@@ -708,12 +708,181 @@
     });
   }
 
+  /* ---------- 4.5 Parsons puzzle + implement ladder ---------- */
+  function buildParsons(box) {
+    var id = box.getAttribute('data-id');
+    var src = Array.prototype.slice.call(box.querySelectorAll('pre.lc-line'));
+    if (!id || !src.length) return;
+    var meta = { week: Number(box.getAttribute('data-week')) || 0, kind: 'parsons', step: box.getAttribute('data-step') || 'understand', href: hrefFor(box), prompt: box.getAttribute('data-prompt') || 'Put the lines in order' };
+    Lab.seen(id, meta);
+    var MAXI = 4;
+    var lines = src.map(function (p, i) {
+      return { key: i, text: p.textContent.replace(/\s+$/, ''), indent: Number(p.getAttribute('data-indent')) || 0, distractor: p.classList.contains('lc-distractor'), cur: 0, unused: false, wrong: false };
+    });
+    var expected = lines.filter(function (l) { return !l.distractor; });
+    var hasDistractors = expected.length !== lines.length;
+    var order = lines.slice();
+    function solvedNow() { return check(true).ok; }
+    function shuffle() {
+      var tries = 0;
+      do {
+        for (var i = order.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = order[i]; order[i] = order[j]; order[j] = t; }
+        tries++;
+      } while (tries < 20 && order.every(function (l, i) { return l === lines[i]; }));
+      lines.forEach(function (l) { l.cur = 0; l.unused = false; l.wrong = false; });
+    }
+    shuffle();
+
+    var wrap = el('div', 'lc-parsons-ui');
+    var hint = el('p', 'lc-hint', 'Reorder the lines and set each line’s indent' + (hasDistractors ? '; mark lines you do not need as “Not needed”' : '') + '. Keyboard: focus a line, then Alt+↑ / Alt+↓ to move it and Alt+→ / Alt+← to indent.');
+    var ol = el('ol', 'lc-plist');
+    var acts = el('div', 'lc-actions');
+    var chk = el('button', null, 'Check'); chk.type = 'button';
+    var rst = el('button', 'secondary', 'Shuffle again'); rst.type = 'button';
+    acts.appendChild(chk); acts.appendChild(rst);
+    var status = el('p', 'lc-pstatus'); status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
+    wrap.appendChild(hint); wrap.appendChild(ol); wrap.appendChild(acts); wrap.appendChild(status);
+
+    function move(l, d) {
+      var i = order.indexOf(l), j = i + d;
+      if (j < 0 || j >= order.length) return;
+      order.splice(i, 1); order.splice(j, 0, l); render(l.key, null);
+    }
+    function ind(l, d) { l.cur = Math.max(0, Math.min(MAXI, l.cur + d)); render(l.key, null); }
+    function mk(label, txt, fn, pressed) {
+      var b = el('button', 'secondary lc-pbtn', label); b.type = 'button';
+      b.setAttribute('aria-label', txt);
+      if (pressed !== undefined) b.setAttribute('aria-pressed', String(pressed));
+      b.addEventListener('click', fn);
+      return b;
+    }
+    function render(focusKey, focusBtn) {
+      ol.textContent = '';
+      order.forEach(function (l) {
+        var li = el('li', 'lc-pline' + (l.unused ? ' lc-unused' : '') + (l.wrong ? ' lc-wrong' : ''));
+        li.tabIndex = 0; li.setAttribute('data-key', String(l.key));
+        li.setAttribute('aria-label', (l.unused ? 'Not needed: ' : '') + l.text.trim() + ', indent ' + l.cur);
+        var code = el('code', 'lc-pcode', l.text.trim()); code.style.paddingLeft = (l.cur * 1.6) + 'rem';
+        li.appendChild(code);
+        if (l.wrong) li.appendChild(el('span', 'lc-pbad', 'out of place'));
+        var ctl = el('span', 'lc-pctl');
+        var t = l.text.trim();
+        ctl.appendChild(mk('↑', 'Move up: ' + t, function () { move(l, -1); }));
+        ctl.appendChild(mk('↓', 'Move down: ' + t, function () { move(l, 1); }));
+        ctl.appendChild(mk('⇤', 'Outdent: ' + t, function () { ind(l, -1); }));
+        ctl.appendChild(mk('⇥', 'Indent: ' + t, function () { ind(l, 1); }));
+        ctl.appendChild(mk(l.unused ? 'Use' : 'Not needed', (l.unused ? 'Use this line: ' : 'Mark as not needed: ') + t, function () { l.unused = !l.unused; render(l.key, null); }, l.unused));
+        li.appendChild(ctl);
+        li.addEventListener('keydown', function (e) {
+          if (!e.altKey || e.target !== li) return;
+          if (e.key === 'ArrowUp') { e.preventDefault(); move(l, -1); }
+          else if (e.key === 'ArrowDown') { e.preventDefault(); move(l, 1); }
+          else if (e.key === 'ArrowRight') { e.preventDefault(); ind(l, 1); }
+          else if (e.key === 'ArrowLeft') { e.preventDefault(); ind(l, -1); }
+        });
+        ol.appendChild(li);
+      });
+      if (focusKey !== undefined && focusKey !== null) {
+        var f = ol.querySelector('[data-key="' + focusKey + '"]');
+        if (f) f.focus();
+      }
+    }
+    function check(silent) {
+      var used = order.filter(function (l) { return !l.unused; });
+      var bad = 0;
+      order.forEach(function (l) { l.wrong = false; });
+      used.forEach(function (l, i) {
+        var e = expected[i];
+        if (!e || e !== l || l.cur !== e.indent) { l.wrong = true; bad++; }
+      });
+      var missing = Math.max(0, expected.length - used.length);
+      // a needed line marked "Not needed" is also out of place
+      order.forEach(function (l) { if (l.unused && !l.distractor) { l.wrong = true; bad++; } });
+      var ok = bad === 0 && missing === 0 && used.length === expected.length;
+      if (!silent) {
+        status.className = 'lc-pstatus ' + (ok ? 'lc-pred-ok' : 'lc-pred-diff');
+        status.textContent = ok ? 'All lines are in place. Nice.' : (bad ? bad + (bad === 1 ? ' line is' : ' lines are') + ' out of place (order or indent)' : 'Some needed lines are missing') + '. The answer is not shown; adjust and check again.';
+        render(null, null);
+        if (ok) { Lab.record(id, meta, { ok: 1, conf: 2, text: '' }); box.classList.add('lc-solved'); document.dispatchEvent(new CustomEvent('lc:ladder')); }
+      }
+      return { ok: ok };
+    }
+    chk.addEventListener('click', function () { check(false); });
+    rst.addEventListener('click', function () { shuffle(); status.textContent = ''; status.className = 'lc-pstatus'; render(null, null); });
+    render(null, null);
+    box.textContent = '';
+    box.appendChild(wrap);
+  }
+
+  function buildLadder(box) {
+    var stages = Array.prototype.slice.call(box.querySelectorAll('details.lc-stage'));
+    var touched = {};
+    function done(name) {
+      if (name === 'worked' || name === 'faded') return !!touched[name];
+      if (name === 'parsons') { var it = Lab.get('w1-parsons-linear'); return !!(it && it.log.some(function (e) { return e.ok === 1; })); }
+      if (name === 'blank') return Lab.selfReport('w1-implement-linear');
+      return false;
+    }
+    function paint() {
+      var next = null;
+      stages.forEach(function (d) {
+        var n = d.getAttribute('data-stage');
+        var old = d.querySelector('.lc-next'); if (old) old.remove();
+        d.classList.toggle('lc-stage--done', done(n));
+        if (!next && !done(n)) next = d;
+      });
+      if (next) { var sum = next.querySelector('summary'); var b = el('span', 'lc-next', 'Next up'); sum.appendChild(b); }
+    }
+    function skipSync() {
+      var skip = Lab.pref('skipScaffolds') === true;
+      stages.forEach(function (d) { if (d.classList.contains('lc-stage--scaffold')) { d.open = !skip; } });
+    }
+    stages.forEach(function (d) {
+      var n = d.getAttribute('data-stage');
+      d.addEventListener('toggle', function () { if (d.open && n === 'worked') { touched.worked = true; paint(); } });
+      var ta = d.querySelector('textarea.lc-fade');
+      if (ta) ta.addEventListener('input', function () { touched.faded = ta.value.trim().length > 0; paint(); });
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('input[type=checkbox][data-report]'), function (cb) {
+      var key = cb.getAttribute('data-report');
+      cb.checked = Lab.selfReport(key);
+      cb.addEventListener('change', function () { Lab.selfReport(key, cb.checked); paint(); document.dispatchEvent(new CustomEvent('lc:record')); });
+    });
+    document.addEventListener('lc:ladder', paint);
+    document.addEventListener('lc:prefs', skipSync);
+    touched.worked = Lab.pref('skipScaffolds') !== true;   // visible by default counts as seen
+    skipSync(); paint();
+  }
+
+  /* ---------- 4.6 "I know this" toggle ---------- */
+  function applySkipClass() { document.documentElement.classList.toggle('lc-skip', Lab.pref('skipScaffolds') === true); }
+  function expertToggle() {
+    var header = document.querySelector('header');
+    if (!header) return;
+    var box = el('div', 'lc-expert');
+    var lab = el('label', 'lc-expert-label');
+    var cb = el('input'); cb.type = 'checkbox'; cb.checked = Lab.pref('skipScaffolds') === true;
+    lab.appendChild(cb); lab.appendChild(document.createTextNode(' I know this — test me'));
+    var desc = el('p', 'lc-hint', 'Already comfortable? Skip the scaffolding and go straight to the questions. You can turn it back on any time.');
+    cb.addEventListener('change', function () {
+      Lab.pref('skipScaffolds', cb.checked);
+      applySkipClass();
+      document.dispatchEvent(new CustomEvent('lc:prefs'));
+    });
+    box.appendChild(lab); box.appendChild(desc);
+    header.appendChild(box);
+  }
+
   function init() {
     Array.prototype.forEach.call(document.querySelectorAll('details.lc-check'), buildCheck);
     Array.prototype.forEach.call(document.querySelectorAll('.lc-explain[data-prompt]'), buildExplain);
     var gates = document.querySelectorAll('.lc-predict[data-id]');
     Array.prototype.forEach.call(gates, buildPredict);
     if (gates.length) predictToggle();
+    Array.prototype.forEach.call(document.querySelectorAll('.lc-parsons[data-id]'), buildParsons);
+    Array.prototype.forEach.call(document.querySelectorAll('.lc-ladder'), buildLadder);
+    applySkipClass();
+    if (gates.length || document.querySelector('.lc-ladder')) expertToggle();
     buildRail();
     buildReview();
     buildMastery();
