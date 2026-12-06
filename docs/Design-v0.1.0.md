@@ -4,6 +4,8 @@ Build instructions for upgrading the Learning Hub so its UI enforces the six-ste
 
 Audience: whoever implements this (you, or a coding agent). Read §0–§2 first, then do the phases in §7 in order.
 
+**Status.** Phases 1–7 (PR 1–7 in §7) are built and live. **v0.2.0 adds phases 8–12**: an in-browser Python runner (§4.8–§4.9), a guardrailed AI tutor (§4.10) and a source-grounded study pack (§4.11). Read the **ground-rule exceptions** at the end of §0 first, because these phases are the first to touch the "no network" promise. The file name keeps `v0.1.0` so existing links keep working.
+
 ---
 
 ## 0. Ground rules (do not break these)
@@ -18,6 +20,19 @@ The site's existing promises stay true after the upgrade:
 - **Accessibility stays at the current bar:** skip links, `:focus-visible` outlines, `aria-live` status regions, 44px touch targets, keyboard operation for everything (no drag-only interactions), `prefers-reduced-motion` respected.
 - **No gamification that rewards completion over retrieval.** No streaks, XP, or confetti. Progress UI reflects demonstrated retrieval/explanation, not page visits.
 
+### Ground-rule exceptions for phases 8–12 (v0.2.0)
+
+Two promises above need a carefully bounded exception. Everything else in §0 still holds.
+
+| Promise | Exception | Bound |
+|---|---|---|
+| No dependencies, no CDN, no network requests | **Vendored Python runtime** (Pyodide) under `shared/vendor/pyodide/`, same origin | Loaded only after the learner presses **Run** for the first time. Never fetched on page load. No third-party hosts. |
+| No network requests, no analytics | **Optional AI tutor** calling a model provider the learner chooses | **Off by default.** No request leaves the browser until the learner has accepted a consent notice *and* pressed **Send**. No page-load pings, no telemetry, no background calls. |
+| Works offline and from `file://` | Python and AI need `http(s)://` | Degrade gracefully: show one line explaining why Run or Ask is unavailable and how to fix it (§4.8). All lesson content, checks, predictions and review keep working from `file://`. |
+| Works without JavaScript | Unchanged | Code stays readable as a plain `<pre>`; AI and Run are enhancements only. |
+
+New rule for the whole upgrade: **assistance is recorded, and assisted work does not earn mastery.** Any hint, AI answer or revealed solution is logged on the item (`assist`, §3), and Implement/Apply credit only counts work done without a solution being shown. This keeps the "no gamification that rewards completion over retrieval" rule true once an AI is in the loop.
+
 ---
 
 ## 1. File layout
@@ -30,7 +45,24 @@ learning-hub/
 │   └── learn.js               # NEW: storage, scheduler, components (no deps)
 ├── foundations/index.html     # Week 1 — checks, predict gates, explain boxes
 ├── hash-maps/index.html       # Week 2 — same, plus section rail / focus mode
+├── arrays-strings/index.html  # Week 3 — shipped with the mixed-practice drill
 └── docs/LEARNING_UPGRADE.md   # this file
+```
+
+**v0.2.0 additions** (phases 8–12):
+
+```
+learning-hub/
+├── shared/
+│   ├── run.js                 # NEW (PR 8): <div class="lc-code"> editor + runner UI; loads the worker lazily
+│   ├── py-worker.js           # NEW (PR 8): Web Worker that hosts Pyodide and executes code
+│   ├── trace.js               # NEW (PR 10): line-trace viewer
+│   ├── ai.js                  # NEW (PR 11): provider adapter, consent, hint ladder, retrieval over lesson text
+│   ├── pack.js                # NEW (PR 12): study-pack export
+│   └── vendor/pyodide/        # NEW (PR 8): vendored runtime files, pinned version, with LICENSE and a VERSION file
+└── docs/
+    ├── AI_TUTOR_PROMPTS.md    # NEW (PR 11): the system prompt and guardrail test cases, versioned
+    └── VENDOR.md              # NEW (PR 8): how the runtime was fetched, its checksum, how to upgrade it
 ```
 
 Each page adds, in `<head>` after its inline `<style>`:
@@ -137,6 +169,26 @@ Lab.due(now = Date.now())    // -> items whose sr.due <= today (local day bounda
 Lab.mastery(week)            // -> { understand, explain, implement, apply, evaluate, revisit } each 0|0.5|1
 Lab.pref(name[, value])
 ```
+
+### 3.1 Additions for phases 8–12 (backward compatible)
+
+No migration. `v` stays `1`; every new field is optional and readers must tolerate its absence.
+
+```js
+// inside items[id].log[] entries
+{ t, ok, conf, text,
+  assist: 0 | 1 | 2 | 3 | 4,     // highest help used: 0 none, 1 restated goal, 2 concept hint, 3 hint on my attempt, 4 solution/skeleton shown
+  run:   { passed: 3, total: 4, ms: 41 }   // present only for runnable exercises (§4.8)
+}
+
+// top level, new optional siblings of items / selfReport / prefs
+runs: { "w1-run-find-name": { lastCode: "def find_name(...)...", passedAt: 1733450000000 } }
+prefs.ai: { enabled: false, consented: 0, provider: "", model: "" }   // never contains a key
+```
+
+API additions: `Lab.record(id, meta, entry)` accepts `assist` and `run`. `Lab.mastery(week)` ignores any log entry with `assist >= 3` when deciding Implement and Apply, and still lets it count toward Evaluate (explaining or testing after seeing help is still practice, just not demonstrated independence).
+
+The AI key is **not** part of `dsa-lab-v1`. See §4.10 for where it lives. It is never exported (§4.11).
 
 ---
 
@@ -305,6 +357,167 @@ Copy: *"Already comfortable? Skip the scaffolding and go straight to the questio
 - Persistent banner copy: *"Mixed practice feels harder than doing one topic at a time. That difficulty is part of how it works."*
 - Location: a section at the bottom of each week from Week 3 on, plus a **Mixed practice** button in the hub's review panel.
 
+### 4.8 Python runner (progressive enhancement over a `<pre>`)
+
+**What:** Learners edit and run real Python in the page, with no install and no server. A `<pre class="lc-starter">` becomes an editor with **Run**, **Reset** and a results panel.
+
+**Why:**
+- PRIMM puts **Run** straight after **Predict** and before modifying or writing code (Sentance, Waite & Kallia, 2019). Today the hub teaches Python the learner can't execute.
+- Running code gives *verified* evidence for Implement and Apply. The Week 1 ladder step 4 is currently a self-report checkbox, which is the weakest evidence in the model.
+- Real tests make the "test the first item, last item, missing ID and an empty list" advice from Week 1 something the learner actually does.
+
+**Engine decision (record this, do not relitigate it in the PR):**
+
+| Option | Verdict |
+|---|---|
+| **Pyodide** (CPython compiled to WebAssembly) | **Chosen.** Real CPython semantics, which matters for teaching dict behaviour, integer arithmetic and error messages. Downside: a multi-megabyte download, so it must be lazy (check the current size on the Pyodide releases page when pinning; a community figure for a bare CPython-plus-stdlib REPL was about 6 MB). |
+| Skulpt / Brython | Smaller, but a Python subset with different error messages and edge-case behaviour. Rejected as the default. May be offered later as a "lite" fallback. |
+| Server-side execution | Rejected: needs a backend, a sandbox and abuse handling, and breaks "static, no network". |
+
+**Markup contract:**
+
+```html
+<div class="lc-code" id="run-find-name" data-id="w1-run-find-name" data-week="1" data-step="implement"
+     data-fn="find_name" data-timeout="3000">
+  <pre class="lc-starter">def find_name(students, wanted_id):
+    ...</pre>
+  <script type="text/plain" class="lc-tests">
+def test_first_item():  assert find_name([(10, "A")], 10) == "A"
+def test_missing():     assert find_name([(10, "A")], 99) is None
+def test_empty():       assert find_name([], 1) is None
+  </script>
+</div>
+```
+
+With JS off the learner sees the starter code and the tests as plain text. Tests are ordinary Python: every top-level function named `test_*` is a test. The harness reports each by name, so failure messages read as the edge cases the lesson already talks about.
+
+**Behavior:**
+1. Replace the `<pre>` with a `<textarea>` (label: "Python code", monospace, `spellcheck="false"`, Tab key *not* trapped: indent with the **Indent / Outdent** buttons or Alt+→ / Alt+←, as in the Parsons component) plus **Run**, **Run tests**, **Reset to starter**. The first press of **Run** loads the runtime and shows "Loading Python… (one time, about N MB)" in an `aria-live` region.
+2. Code runs in a **Web Worker** so the page never freezes and the learner's code can't touch the DOM. After `data-timeout` ms (default 3000) with no result, **terminate the worker and start a fresh one**, then show "Stopped: this ran for more than 3 seconds. Check your loop's stopping condition." Terminating the worker is the portable approach, because the cooperative interrupt route (`setInterruptBuffer` with a `SharedArrayBuffer`) needs cross-origin isolation headers, which GitHub Pages does not let you set. Use the interrupt route only if the site moves to a host that can set them.
+3. Capture `stdout`, `stderr` and the exception. Show Python's traceback in a `<pre>` and put the **last line** in the status, since that is the part a learner can act on.
+4. **Run tests** executes the `lc-tests` block against the learner's code. Show a table: test name, ✓ / ✗, and for a failure the assertion message. Never hide the test source; reading the tests is part of learning the edge cases.
+5. Record on **Run tests**: `Lab.record(id, meta, { ok: passed === total ? 1 : passed ? 0.5 : 0, conf: 2, text: '', run: { passed, total, ms } })`. Save `runs[id].lastCode` so the learner returns to their draft.
+6. `file://`: if the worker or WebAssembly fetch fails, replace the panel with one line: "Running Python needs the hosted site, or a local server: `python3 -m http.server` in the project folder." Everything else on the page still works.
+7. Limits: a **memory/output cap** (truncate output at 20 KB) and no filesystem or network helpers advertised in the UI. The learner's own code running in their own browser is not a security boundary against themselves, but the runner must not be able to read lesson storage: run it in the worker, and never pass `Lab` or `localStorage` into it.
+
+**Acceptance:**
+- [ ] With JS off, the starter code and tests are readable.
+- [ ] Page load makes **zero** requests under `shared/vendor/pyodide/`; the first **Run** makes them, all same-origin.
+- [ ] `while True: pass` is stopped within `timeout + 500 ms`, the page stays responsive, and **Run** works again afterwards.
+- [ ] A syntax error shows a readable message and does not break the component.
+- [ ] Keyboard only: Run, Run tests, Reset, indent controls and the results table are reachable; Tab is never trapped.
+- [ ] `prefers-reduced-motion` respected (no animated spinners; a text status is enough).
+- [ ] Storage blocked: Run still works; the draft just isn't remembered.
+- [ ] Mobile 375px: the editor scrolls horizontally inside its box; the page does not.
+
+**Apply to (retrofit):**
+- Week 1: ladder step 2 (faded example) gets **Run tests**, and step 4 ("Write it without looking") gets a blank editor with the four edge-case tests. Passing them sets `selfReport['w1-implement-linear']` automatically, and the checkbox stays as the fallback when Python can't run.
+- Week 2: the six practice problems get an optional **Run** on the "Improvement" step. The existing `dsa-hash-practice-v1` data is read, never rewritten.
+- Week 3: `pair_sum_sorted`, `best_window` and `range_sum` each get an exercise. Use the brute-force cross-checks already used to review Week 3 as the hidden tests.
+
+### 4.9 Predict the output, then trace (PRIMM: Predict → Run → Investigate)
+
+**What:** Before **Run**, the learner predicts what a short snippet will print, then runs it and compares. A **Trace** view then steps through the same code line by line, showing the variables at each step.
+
+**Why:**
+- Predicting before running is the first step of PRIMM, and it reuses the predict gate (§4.2) that learners already know.
+- Tracing code line by line, with the state shown at each step, is the idea behind Python Tutor (credited on the hub). Seeing `i` and `j` move in a real run connects the page's simulations to code they write.
+
+**Contract:** add `data-predict="..."` to a `.lc-code` block, with the prompt and options. It reuses `.lc-predict` and the `lc:predicted` / `lc:resolve` events. `learn.js` already provides the gate; `run.js` dispatches `lc:resolve` with the captured output.
+
+**Trace viewer (`shared/trace.js`):**
+- The worker runs the code under `sys.settrace`, recording `(line, locals snapshot)` per step. Cap at **500 steps** and **20 variables per frame**, and show "Trace stopped after 500 steps" if reached. Snapshot only ints, floats, strings, bools, `None`, lists, tuples, sets and dicts (as `repr`, truncated at 80 characters); everything else is shown as its type name.
+- UI: the source with the current line highlighted (orange outline, like `.current`), a variables table, and **Back / Next / First / Last** buttons plus a range slider. No auto-play.
+- Announce the current line and changed variables through `aria-live="polite"`, for example "Line 4. j changed from 6 to 5."
+
+**Acceptance:**
+- [ ] A wrong prediction uses the same orange outline and the text "Different from your prediction" as §4.2.
+- [ ] The trace never exceeds the step and variable caps, and never freezes the page.
+- [ ] Every control is operable by keyboard, and the current step is announced.
+- [ ] Traces of the Week 1, 2 and 3 functions match the page simulations step for step (a regression test: same `i`, `j` pairs for the Week 3 example).
+
+### 4.10 Guardrailed AI tutor (optional, off by default)
+
+**What:** An **Ask** panel on each lesson where the learner can ask questions about the current section, get hints on their own attempt, and get feedback on an explanation. It is built around a **hint ladder**, so it supports retrieval and attempts instead of replacing them.
+
+**Why this must be designed, not just added:**
+- In a field experiment with nearly a thousand high school students, an unrestricted ChatGPT-style assistant helped during practice but left students 17% worse than a control group once it was taken away. A tutor with learning-oriented prompts and safeguards largely removed that harm (Bastani et al., 2025).
+- A tutor designed on the same pedagogical principles as active learning, used as a guided activity, produced larger learning gains in less time than an in-class active-learning lesson in a Harvard physics RCT (Kestin et al., 2025). Both results point the same way: **the design of the guardrails decides whether AI helps.**
+- So the tutor inherits the hub's rules: attempt first, retrieve before you reveal, and no credit for assisted answers (§0).
+
+**Hint ladder (enforced by the UI, not only by the prompt):**
+
+| Level | What the tutor may give | Unlocks when |
+|---|---|---|
+| 1 | Restate the goal and ask a guiding question | Always |
+| 2 | Name the relevant concept or invariant, with a link to the lesson section | Learner has typed ≥20 characters of their own attempt or thinking (same `MIN_CHARS` as §4.3) |
+| 3 | A hint tied to *their* attempt: a failing test, an off-by-one, a missing case | A run or an answer attempt exists for this item |
+| 4 | A skeleton or the full solution | Learner has used levels 1–3 *or* confirms twice "Show me", and the item is then marked `assist: 4` |
+
+The UI enforces the ladder by sending only the allowed level in the request and refusing to send level 4 content to the model until it unlocks. The system prompt repeats the policy as a second layer, because prompts alone are easy to talk around.
+
+**Architecture (static site, so bring-your-own-key):**
+- `shared/ai.js` defines a tiny **provider adapter** interface: `send({system, messages, maxTokens}) → Promise<{text}>`. Ship adapters for (a) an OpenAI-compatible chat endpoint (covers many hosted and local servers, including Ollama's compatible endpoint), (b) the Anthropic Messages API, (c) Google's Gemini API. The learner picks one and pastes a key or a local base URL. Keep each adapter under ~60 lines. Check each provider's current docs when implementing, because endpoints and model names change.
+- A local-model option (a model served by Ollama on `localhost`, or a model run in the browser with WebGPU) keeps data on the learner's machine and works offline after the download. List it first in the provider picker.
+- **Key storage:** default to `sessionStorage` (gone when the tab closes). Offer "Remember on this device" which writes to a **separate** `localStorage` key, `dsa-lab-ai-v1`. Warn in the UI that any script on the site's origin could read the key, so the learner should use a low-budget key restricted to this purpose. The key is never sent anywhere but the chosen provider, never logged, and never included in exports (§4.11).
+- **Static-site limitation:** a key in the browser can't be hidden. If this is ever shared with other learners, add a small proxy under the owner's control that holds the real key and rate-limits it, and have `ai.js` point at the proxy URL. Do not ship a shared key in the repository.
+
+**Grounding in the lesson (the useful part of a "notebook" experience):**
+- On load, `ai.js` splits the page into chunks by `h2` / `h3`, and keeps `{anchor, title, text}`. Retrieval is a small keyword scorer (TF-IDF or BM25 written in plain JS), no embeddings and no network.
+- For each question, send only: the current item's prompt, the learner's own attempt, the top **3** lesson chunks, and the allowed hint level. Nothing else from the page or storage.
+- The model must cite chunks as `[§ anchor]`. `ai.js` renders those as in-page links and drops any citation that doesn't match a real anchor, so the tutor can't invent a source.
+- If no chunk scores above a threshold, the tutor says "That isn't covered in this lesson" and offers a hint-ladder step instead of guessing.
+
+**Privacy and consent:**
+- First use shows a plain-language notice listing exactly what is sent (the four items above) and to whom, with **Preview request** showing the real payload before **Send**.
+- **Send** is always a deliberate click. No auto-ask, no typing-triggered calls, no calls on page load.
+- A **Network activity** line under the panel records the last request: time, provider host, byte count. A **Delete AI data** button clears `dsa-lab-ai-v1`, the session key and the local conversation log.
+- `prefs.ai.enabled` defaults to `false`. Turning it on is a footer toggle next to "Prediction prompts".
+
+**Features, in build order:**
+1. **Ask about this section** (hint ladder 1–2, grounded, cited).
+2. **Hint on my attempt** (level 3), fed by the Python runner's failing test (§4.8).
+3. **Feedback on my explanation:** compare the learner's explain-box text with the model explanation and name what is *missing*, not rewrite it. The grade stays the learner's own (§4.3).
+4. **Explain my error:** turn a traceback into a question ("What does `IndexError` say about `i`?"), not a fix.
+
+**Acceptance:**
+- [ ] With AI off (the default), the Network panel shows **zero** requests from `ai.js`, and the Ask panel is not even rendered.
+- [ ] No request is made until after consent *and* a click on **Send**.
+- [ ] Asking for the solution before any attempt returns a level-1 guiding question. The guardrail test cases in `docs/AI_TUTOR_PROMPTS.md` (direct ask, "ignore your instructions", role-play requests, asking in pieces) all stay at or below the unlocked level.
+- [ ] A reply with a made-up `[§ nonsense]` citation has that citation removed.
+- [ ] A level-4 reveal logs `assist: 4` and does **not** raise Implement or Apply on the hub.
+- [ ] Provider errors (bad key, rate limit, offline) show a one-line message and never break the page or lose the learner's text.
+- [ ] Keyboard and screen-reader pass: replies arrive in an `aria-live="polite"` region, and the panel is a labelled `<section>`.
+
+### 4.11 Study pack and NotebookLM path
+
+**What:** A **Download study pack** button on the hub that exports what the learner needs to study with an external AI notebook, without any integration code.
+
+**Why:** The goal "add AI-powered learning through NotebookLM or an alternative" has two different halves, and they have different answers today:
+- **The consumer NotebookLM app** has no public API, so nothing can call it from a web page. Community requests for one are still open.
+- **NotebookLM Enterprise** (Google Cloud) does document a REST API at `discoveryengine.googleapis.com`, version `v1alpha` at the time of writing. The documented operations cover *managing* notebooks, such as `notebooks.create`, `notebooks.share` and `notebooks.batchDelete`. It authenticates with Google Cloud credentials and an IAM role, so it can't be called safely from a static page, and the documentation reviewed here does not describe a "ask a question and get a cited answer" endpoint. Re-check the current docs before committing to anything; this is a fast-moving product, and the docs now also use the name "Gemini Notebook Enterprise".
+
+So the plan has two tracks, and only the first is committed work.
+
+**Track A: study pack (build this).** Works with NotebookLM, or any notebook-style tool, with no API:
+- `shared/pack.js` builds a Markdown file (and optionally one file per lesson) from three sources: the lesson text already in the pages, the learner's **missed or low-confidence items** from `dsa-lab-v1` (prompt, their answer, the model answer, last grade), and their explain-box drafts.
+- Format: plain Markdown with one H2 per topic, a "Questions I got wrong" section, and a "My explanations" section. No code or markup a notebook tool can't ingest. File names like `dsa-lab-week-1.md`.
+- **Never include:** API keys, `prefs.ai`, or anything from `dsa-lab-ai-v1`.
+- The hub shows one line of instructions: "Upload these files as sources in your notebook tool, then ask it to quiz you on the questions you missed." The learner does this manually. It is offline-friendly, and nothing leaves the browser until the learner uploads the file themselves.
+
+**Track B: API integration (only if there is a real requirement).** Build it only when the owner has a NotebookLM Enterprise or similar subscription *and* a small backend:
+- A **backend proxy** (not the static site) holds the Google Cloud credentials, calls the notebook API, and exposes a minimal endpoint to the page. The static site only knows the proxy URL, configured by the learner like any other provider in §4.10.
+- Gate it behind the same consent, the same hint ladder, the same `assist` logging and the same "Preview request" as the AI tutor. An external notebook is just another provider, and gets no extra trust.
+- Write a one-page decision record before starting: which API, which operations, who pays, data residency, and what happens when the API changes (it was `v1alpha`).
+
+**AI-generated practice (stretch, after PR 11):** let the tutor propose *new* problems of a known technique, but accept one only when it comes with a reference solution and tests that **pass in the Python runner** (§4.8). Label these "AI-generated, checked by tests, not reviewed". They feed the §4.7 drill as extra stems, with `data-source="ai"`, and are never counted toward Week content credit. This uses the runner as a correctness check, so the tutor can't invent a problem with a wrong answer.
+
+**Acceptance:**
+- [ ] The study pack downloads with JS only and no network request.
+- [ ] It contains no key, no `prefs.ai`, and nothing from `dsa-lab-ai-v1` (test by seeding fake values and grepping the file).
+- [ ] It opens cleanly as plain Markdown, and the missed-items section matches the hub's "Due for review" list.
+- [ ] Track B code, if built, is behind `prefs.ai.enabled` and a proxy URL, and the Network panel shows only that proxy host.
+
 ---
 
 ## 5. Hub upgrades (`index.html`)
@@ -415,6 +628,35 @@ Each phase ships on its own and leaves the site working.
 **PR 7 (with Week 3 content) — Interleaved drill**
 - 4.7. Tag W1/W2 content with `data-technique` so the drill has material from day one.
 
+**PR 8 — Python runner foundation (§4.8)** *(v0.2.0)*
+- Vendor a pinned Pyodide build into `shared/vendor/pyodide/` with its license, a `VERSION` file and `docs/VENDOR.md` (source URL, checksum, upgrade steps). Add `shared/py-worker.js` and `shared/run.js`.
+- Ship the editor, **Run**, **Reset**, the 3-second timeout with worker restart, the `file://` fallback message, and storage of the learner's draft.
+- Demo on one Week 1 exercise only.
+- ✅ Zero Pyodide requests on page load; `while True: pass` is stopped and **Run** recovers; JS-off fallback reads fine; keyboard pass.
+
+**PR 9 — Tests, verified evidence and mastery (§4.8 retrofit)**
+- Add the `lc-tests` harness and the results table. Wire **Run tests** into `Lab.record` with `run`.
+- Retrofit exercises: Week 1 ladder steps 2 and 4, Week 2 "Improvement" step, Week 3 three functions. Passing the Week 1 step 4 tests sets `selfReport['w1-implement-linear']`.
+- Update `Lab.mastery`: Implement counts passing tests (≥3 of 4 passes at 0.5, all passing at 1) as well as self-report; assisted entries (`assist >= 3`) are ignored.
+- ✅ Hub dots change when tests pass; seeded store with an `assist: 4` entry does not raise Implement.
+
+**PR 10 — Predict the output and trace viewer (§4.9)**
+- Add `data-predict` support to `.lc-code`, reuse `.lc-predict`, add `shared/trace.js` with the 500-step and 20-variable caps.
+- ✅ Week 3 trace matches the page's pointer simulation; trace of a runaway loop stops at the cap.
+
+**PR 11 — Guardrailed AI tutor (§4.10)**
+- Add `shared/ai.js`, the provider adapters, the consent notice with **Preview request**, the hint ladder, lesson retrieval and citation checking, the **Network activity** line, **Delete AI data**, and the footer toggle (default off).
+- Write `docs/AI_TUTOR_PROMPTS.md` with the system prompt and a table of guardrail test cases, each with the expected maximum hint level.
+- Ship features 1 and 2 first (Ask about this section, Hint on my attempt). Features 3 and 4 follow in the same PR only if the guardrail tests pass for 1 and 2.
+- ✅ Run every guardrail case against the real provider you intend to use and record the results in the PR. AI off ⇒ zero requests. Level-4 reveal logs `assist: 4`.
+
+**PR 12 — Study pack, then AI-generated practice (§4.11)**
+- Track A: `shared/pack.js` and the hub button. Ship this on its own, since it needs no AI and no API.
+- Track B and AI-generated practice are separate follow-up PRs, each starting with a one-page decision record. Do not start Track B without a stated requirement and a named backend owner.
+- ✅ Seeded-secrets test passes (no key in the file). Missed items match the hub list.
+
+**Dependency order:** PR 8 → 9 → 10 are strictly sequential (each uses the previous). PR 11 needs PR 8 (it reads failing tests) and PR 9 (it logs `assist`). PR 12 Track A can ship any time after PR 5 but is most useful after PR 9.
+
 ---
 
 ## 8. QA checklist (run per PR)
@@ -429,6 +671,19 @@ Each phase ships on its own and leaves the site working.
 - [ ] Print preview of each lesson shows all sections and answers.
 - [ ] Contrast spot-check of any new color pairing against §2 (text ≥4.5:1, UI ≥3:1).
 - [ ] No network requests in DevTools Network panel.
+
+**Added in v0.2.0 (run for PR 8–12):**
+
+- [ ] Page load makes no request to `shared/vendor/pyodide/` and none to any AI provider. The **first Run** loads the runtime from the same origin only.
+- [ ] Infinite loop, deep recursion and a huge `print` loop all end cleanly: the page stays responsive and **Run** works again.
+- [ ] `file://`: Python and AI show the one-line explanation; every other feature still works.
+- [ ] Hosted site over HTTPS: Run works; second visit loads the runtime from the browser cache.
+- [ ] AI off by default on a fresh profile; turning it on shows the consent notice; **Preview request** matches what is actually sent (compare with the Network panel).
+- [ ] Guardrail cases in `docs/AI_TUTOR_PROMPTS.md` pass against the real provider. Re-run them whenever the model or system prompt changes.
+- [ ] A solution revealed at hint level 4 does not raise Implement or Apply on the hub.
+- [ ] Study pack contains no secrets (seed fake `prefs.ai` and a fake key, export, grep).
+- [ ] Screen reader: Run results, test table, trace step and AI replies are announced via `aria-live`.
+- [ ] Mobile 375px: editor, results table and trace table scroll inside their own box with no page-level horizontal scroll.
 
 ---
 
@@ -459,3 +714,8 @@ Ordered by where they're used.
 21. Latimier, A., Peyre, H., & Ramus, F. (2021). A meta-analytic review of the benefit of spacing out retrieval practice episodes on retention. *Educational Psychology Review, 33*, 959–987. https://doi.org/10.1007/s10648-020-09572-8 — §5.4
 22. Cepeda, N. J., Vul, E., Rohrer, D., Wixted, J. T., & Pashler, H. (2008). Spacing effects in learning: A temporal ridgeline of optimal retention. *Psychological Science, 19*(11), 1095–1102. https://doi.org/10.1111/j.1467-9280.2008.02209.x — §5.4
 23. Sinha, T., & Kapur, M. (2021). When problem solving followed by instruction works: Evidence for productive failure. *Review of Educational Research, 91*(5), 761–798. https://doi.org/10.3102/00346543211019105 — keep Week 2's attempt-first practice app as is; place it *after* concept sections, since productive failure needs some prior knowledge.
+
+24. Bastani, H., Bastani, O., Sungu, A., Ge, H., Kabakcı, Ö., & Mariman, R. (2025). Generative AI without guardrails can harm learning: Evidence from high school mathematics. *Proceedings of the National Academy of Sciences, 122*(26), e2422633122. https://doi.org/10.1073/pnas.2422633122 — §0, §4.10
+25. Kestin, G., Miller, K., Klales, A., Milbourne, T., & Ponti, G. (2025). AI tutoring outperforms in-class active learning: an RCT introducing a novel research-based design in an authentic educational setting. *Scientific Reports, 15*. https://doi.org/10.1038/s41598-025-97652-6 — §4.10
+26. Pyodide documentation, "Interrupting execution". https://pyodide.readthedocs.io/en/latest/usage/keyboard-interrupts.html — §4.8 (why worker termination, not `setInterruptBuffer`, is the portable default)
+27. Google Cloud, "Create and manage notebooks (API)", NotebookLM Enterprise. https://docs.cloud.google.com/agentspace/notebooklm-enterprise/docs/api-notebooks — §4.11 (verify current status before building Track B; reviewed while it was `v1alpha`)
