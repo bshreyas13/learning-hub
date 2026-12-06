@@ -861,6 +861,27 @@
 
   /* ---------- 4.6 "I know this" toggle ---------- */
   function applySkipClass() { document.documentElement.classList.toggle('lc-skip', Lab.pref('skipScaffolds') === true); }
+
+  /* wrap each .lc-scaffold element (worked examples, guided hints) in a <details> that collapses in skip mode */
+  function buildScaffolds() {
+    Array.prototype.forEach.call(document.querySelectorAll('.lc-scaffold'), function (node) {
+      var label = node.getAttribute('data-label') || 'Worked example';
+      var d = el('details', 'lc-scaf');
+      d.open = true;
+      var sum = el('summary');
+      sum.appendChild(el('span', 'lc-t-normal', label));
+      sum.appendChild(el('span', 'lc-t-hidden', label + ' hidden — show'));
+      d.appendChild(sum);
+      node.parentNode.insertBefore(d, node);
+      d.appendChild(node);
+    });
+  }
+  function scaffoldCount() { return document.querySelectorAll('details.lc-scaf, details.lc-stage--scaffold').length; }
+  function syncScaffolds() {
+    var skip = Lab.pref('skipScaffolds') === true;
+    Array.prototype.forEach.call(document.querySelectorAll('details.lc-scaf, details.lc-stage--scaffold'), function (d) { d.open = !skip; });
+  }
+
   function expertToggle() {
     var header = document.querySelector('header');
     if (!header) return;
@@ -869,13 +890,23 @@
     var cb = el('input'); cb.type = 'checkbox'; cb.checked = Lab.pref('skipScaffolds') === true;
     lab.appendChild(cb); lab.appendChild(document.createTextNode(' I know this — test me'));
     var desc = el('p', 'lc-hint', 'Already comfortable? Skip the scaffolding and go straight to the questions. You can turn it back on any time.');
+    var status = el('p', 'lc-expert-status'); status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
+    function say() {
+      var on = Lab.pref('skipScaffolds') === true;
+      var n = scaffoldCount();
+      status.textContent = on
+        ? 'On: ' + (n ? n + (n === 1 ? ' worked example is' : ' worked examples are') + ' collapsed on this page, and ' : '') + 'prediction prompts show Skip first. Checks and explain boxes stay, because testing is the point.'
+        : '';
+      box.classList.toggle('lc-expert--on', on);
+    }
     cb.addEventListener('change', function () {
       Lab.pref('skipScaffolds', cb.checked);
-      applySkipClass();
+      applySkipClass(); syncScaffolds(); say();
       document.dispatchEvent(new CustomEvent('lc:prefs'));
     });
-    box.appendChild(lab); box.appendChild(desc);
+    box.appendChild(lab); box.appendChild(desc); box.appendChild(status);
     header.appendChild(box);
+    say();
   }
 
   function init() {
@@ -886,8 +917,11 @@
     if (gates.length) predictToggle();
     Array.prototype.forEach.call(document.querySelectorAll('.lc-parsons[data-id]'), buildParsons);
     Array.prototype.forEach.call(document.querySelectorAll('.lc-ladder'), buildLadder);
+    buildScaffolds();
     applySkipClass();
+    syncScaffolds();
     if (gates.length || document.querySelector('.lc-ladder')) expertToggle();
+    window.addEventListener('beforeprint', function () { Array.prototype.forEach.call(document.querySelectorAll('details.lc-scaf, details.lc-stage--scaffold'), function (d) { d.open = true; }); });
     buildRail();
     buildReview();
     buildMastery();

@@ -124,6 +124,14 @@ nav.lc-rail{display:flex;flex-wrap:wrap;gap:0 22px;align-items:center;max-width:
 .lc-next{background:var(--orange-100);color:var(--orange-800);border:1px solid var(--orange-600);border-radius:999px;padding:0 10px;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
 .lc-stage-body{padding:0 0 14px}
 .lc-t-hidden{display:none}
+.lc-scaf{margin:14px 0}
+.lc-scaf>summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-weight:700;color:var(--teal-800)}
+.lc-skip .lc-scaf:not([open])>summary{color:var(--muted);font-weight:600;border:1px dashed var(--line);border-radius:8px;padding:0 14px}
+.lc-skip .lc-scaf:not([open]) .lc-t-normal{display:none}
+.lc-skip .lc-scaf:not([open]) .lc-t-hidden{display:inline}
+.lc-expert-status{margin:6px 0 0;font-size:.9rem;font-weight:600;color:var(--teal-800)}
+.lc-expert-status:empty{display:none}
+.lc-expert--on{border-color:var(--teal-600);background:var(--teal-100)}
 .lc-skip .lc-stage--scaffold:not([open]) .lc-t-normal{display:none}
 .lc-skip .lc-stage--scaffold:not([open]) .lc-t-hidden{display:inline}
 .lc-fade{display:block;width:100%;font:13px/1.5 ui-monospace,monospace;padding:10px 12px;border:1px solid #71878f;border-radius:8px;min-height:150px;margin:8px 0}
