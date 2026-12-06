@@ -66,12 +66,13 @@ $('count').oninput=renderCost;$('add-cost').onclick=()=>{$('count').value=Math.m
       example: '[1, 2, 3, 1] → True',
       base: {
         clue: 'Which pairs of positions could hold equal values? How many pairs are there?',
-        ans: ['Compare every pair (i, j) with i < j and return True on the first match.', 'Time O(n²), extra space O(1).']
+        ans: ['Take each element and compare it with every element that comes after it. If any two are equal, return True. If you finish without a match, return False.', 'Example with [1, 2, 3, 1]: compare 1 with 2 (no), 1 with 3 (no), 1 with the last 1 (match), so return True.', 'That is about n(n−1)/2 comparisons, so time is O(n²). It needs no extra memory: O(1).'],
+        code: 'def contains_duplicate(nums):\n    for i in range(len(nums)):\n        for j in range(i + 1, len(nums)):\n            if nums[i] == nums[j]:\n                return True\n    return False'
       },
       idea: {
         q: 'As you scan left to right, what facts about the earlier values matter? Explain why a set is sufficient.',
         clue: 'For the current value you only need one yes/no fact about the past. It is not where a value was, nor how often.',
-        ans: ['The only fact that matters is: "Have I seen this value before?"', 'A set answers exactly that with membership tests, so it is sufficient. Positions and counts would be extra information you never use.']
+        ans: ['The only fact that matters is: "Have I seen this value before?"', 'A set answers exactly that with membership tests, so it is sufficient. Positions and counts would be extra information you never use.', 'Storing {value: count} and returning True when a count reaches 2 also works and is a perfectly good answer. A set is just leaner, because you only ever ask "seen before?". Either way, stop as soon as you find a repeat; there is no need to finish the pass.']
       },
       impl: {
         clue: 'Check the set before you add the current value to it.',
@@ -98,12 +99,13 @@ $('count').oninput=renderCost;$('add-cost').onclick=()=>{$('count').value=Math.m
       example: '[2, 7, 11, 15], target 9 → [0, 1]',
       base: {
         clue: 'Which pairs of indices could work? How many are there?',
-        ans: ['Try every pair i < j and return [i, j] when nums[i] + nums[j] == target.', 'Time O(n²), extra space O(1).']
+        ans: ['Pick each element, then look at every element after it. If the two add up to target, return both indices.', 'Example with [2, 7, 11, 15], target 9: 2 + 7 = 9 on the very first pair, so return [0, 1]. On a harder input you keep trying pairs (2 + 11, 2 + 15, 7 + 11, ...) until one works.', 'About n(n−1)/2 pairs, so time is O(n²) and extra space is O(1).'],
+        code: 'def two_sum(nums, target):\n    for i in range(len(nums)):\n        for j in range(i + 1, len(nums)):\n            if nums[i] + nums[j] == target:\n                return [i, j]'
       },
       idea: {
         q: 'What partner does the current value need? Explain how you avoid using the same index twice.',
         clue: 'If the current value is x, the partner must equal target − x. Where could you have recorded earlier values so that lookup is instant?',
-        ans: ['Keep a map from value → index for elements already seen. For the current x, look up target − x.', 'Look up the partner before inserting the current value. Then the partner always comes from an earlier index, so an index can never pair with itself.']
+        ans: ['Keep a map from value → index for elements already seen. For the current x, look up target − x.', 'Look up the partner before inserting the current value. Then the partner always comes from an earlier index, so an index can never pair with itself.', 'Another valid way: build the full value-to-index map first, then for each i look up target − nums[i] and check that the index found is not i. It takes two passes and you must do the reuse check yourself; the one-pass version above avoids that.']
       },
       impl: {
         clue: 'Order of operations inside the loop: lookup first, store second.',
@@ -130,12 +132,13 @@ $('count').oninput=renderCost;$('add-cost').onclick=()=>{$('count').value=Math.m
       example: '"anagram", "nagaram" → True',
       base: {
         clue: 'If two strings are anagrams, what do they look like once their characters are put in the same order?',
-        ans: ['Sort both strings and compare them.', 'Time O(n log n), extra space O(n) for the sorted copies.']
+        ans: ['Rearrange the letters of each string into sorted order. Two strings are anagrams exactly when their sorted forms are identical, so compare the results.', 'Example: "anagram" sorts to "aaagmnr" and "nagaram" also sorts to "aaagmnr", so return True. "rat" sorts to "art" and "car" sorts to "acr", which differ, so return False.', 'Sorting costs O(n log n) time, and the sorted copies use O(n) extra space.'],
+        code: 'def is_anagram(a, b):\n    return sorted(a) == sorted(b)'
       },
       idea: {
         q: 'Membership alone loses which information? Explain why counts suffice.',
         clue: '"aab" and "abb" use the same set of letters. What differs?',
-        ans: ['A set loses how many times each character appears.', 'Two strings are anagrams exactly when every character occurs the same number of times in both, so equal count tables are necessary and sufficient. Order never matters.']
+        ans: ['A set loses how many times each character appears.', 'Two strings are anagrams exactly when every character occurs the same number of times in both, so equal count tables are necessary and sufficient. Order never matters.', 'Another valid way: count up for each character of the first string and count down for each character of the second, then check that every count ends at zero. It is the same idea in a single table.']
       },
       impl: {
         clue: 'You can compare two count tables directly. Is there a cheap check you can do before counting?',
@@ -162,12 +165,13 @@ $('count').oninput=renderCost;$('add-cost').onclick=()=>{$('count').value=Math.m
       example: '"leetcode" → 0;  "aabb" → -1',
       base: {
         clue: 'For each position, how would you decide whether that character appears anywhere else?',
-        ans: ['For each index, scan the whole string to count that character; return the first index whose count is 1.', 'Time O(n²), extra space O(1).']
+        ans: ['For each position, scan the entire string and count how many times that character appears. The first position whose count is exactly 1 is the answer. If no position qualifies, return -1.', 'Example "leetcode": the "l" at index 0 appears once, so return 0. For "aabb", every character appears twice, so return -1.', 'Each of the n positions triggers an O(n) scan, so time is O(n²) with O(1) extra space.'],
+        code: 'def first_unique(s):\n    for i, ch in enumerate(s):\n        if s.count(ch) == 1:\n            return i\n    return -1'
       },
       idea: {
         q: 'How do you separate frequency from original position? Explain how you preserve "first".',
         clue: 'A table of counts forgets order. What else could you walk in order after counting?',
-        ans: ['Do two passes. Pass 1 builds counts per character. Pass 2 walks the original string left to right and returns the first index whose character has count 1.', '"First" is preserved because pass 2 follows the string order, not the table order.']
+        ans: ['Do two passes. Pass 1 builds counts per character. Pass 2 walks the original string left to right and returns the first index whose character has count 1.', '"First" is preserved because pass 2 follows the string order, not the table order.', 'Another valid way: map every character to the first index where it appears, and mark it as a duplicate if it shows up again. At the end, return the smallest index among characters never marked as duplicates. The count-then-scan version is simpler to get right.']
       },
       impl: {
         clue: 'Pass 1 counts; pass 2 uses enumerate over the original string.',
@@ -194,12 +198,13 @@ $('count').oninput=renderCost;$('add-cost').onclick=()=>{$('count').value=Math.m
       example: '["eat", "tea", "tan", "ate"] → [["eat", "tea", "ate"], ["tan"]]',
       base: {
         clue: 'Keep a list of groups. For each new word, which existing groups would you have to look at?',
-        ans: ['For each word, compare it with a representative of every existing group (for example with a sorted-letters or count check) and join the first match, else start a new group.', 'Many comparisons per word, so roughly quadratic in the number of words.']
+        ans: ['Keep a list of groups. For each new word, check it against one word from each existing group; if it is an anagram of that word (for example, their sorted letters match), add it to that group. If no group matches, start a new group.', 'Example ["eat", "tea", "tan", "ate"]: "eat" starts group 1. "tea" matches it, so it joins. "tan" matches nothing, so it starts group 2. "ate" matches group 1.', 'Each word may be compared with every existing group, so the work grows roughly with the square of the number of words (times the cost of one anagram check).'],
+        code: 'def group_anagrams(words):\n    groups = []\n    for w in words:\n        for g in groups:\n            if sorted(g[0]) == sorted(w):\n                g.append(w)\n                break\n        else:\n            groups.append([w])\n    return groups'
       },
       idea: {
         q: 'Equivalent words need the same hashable signature. What signature works, and why does it produce no false matches?',
         clue: 'What can you compute from a word that is identical for every anagram of it, and that can be a dictionary key?',
-        ans: ['Use the word\'s letters in sorted order as the key ("eat", "tea" and "ate" all become "aet").', 'Two words have the same sorted form exactly when they have the same multiset of characters, which is the definition of anagrams. So equal keys never join non-anagrams, and anagrams never get split.']
+        ans: ['Use the word\'s letters in sorted order as the key ("eat", "tea" and "ate" all become "aet").', 'Two words have the same sorted form exactly when they have the same multiset of characters, which is the definition of anagrams. So equal keys never join non-anagrams, and anagrams never get split.', 'Another valid signature is a tuple of letter counts (for lowercase a–z, 26 numbers). It also gives anagrams the same key and everything else a different one. Sorting is shorter to write; the count tuple is faster for long words (see the stretch).']
       },
       impl: {
         clue: 'A dict from signature to list of words; defaultdict(list) removes the "key missing" branch.',
@@ -226,12 +231,13 @@ $('count').oninput=renderCost;$('add-cost').onclick=()=>{$('count').value=Math.m
       example: 's = "ADOBECODEBANC", t = "ABC" → "BANC"',
       base: {
         clue: 'How many substrings does s have, and what would checking one cost?',
-        ans: ['Enumerate every substring, count its characters, and keep the shortest that covers t.', 'About O(n²) substrings, each checked in up to O(n): O(n³) naively, or O(n²) if you extend counts incrementally.']
+        ans: ['Consider every possible substring of s (every start position paired with every end position). For each one, count its characters and check that it contains all of t, with the right multiplicity. Keep the shortest one that passes. If none pass, return "".', 'Example s = "ADOBECODEBANC", t = "ABC": "ADOBEC" works (length 6) and "BANC" also works (length 4), which is shorter. Checking every substring would eventually find "BANC" as the shortest.', 'There are about n²/2 substrings and each check can take up to O(n), so time is O(n³). Extending the counts as the end moves right brings it to O(n²).'],
+        code: 'from collections import Counter\n\ndef min_window(s, t):\n    need = Counter(t)\n    best = ""\n    for i in range(len(s)):\n        for j in range(i + len(t), len(s) + 1):\n            sub = s[i:j]\n            have = Counter(sub)\n            if all(have[c] >= k for c, k in need.items()):\n                if best == "" or len(sub) < len(best):\n                    best = sub\n    return best'
       },
       idea: {
         q: 'Track required and current frequencies while expanding and shrinking a window. When does shrinking stay valid?',
         clue: 'Move the right edge until the window covers t. Then, what could you try to do with the left edge?',
-        ans: ['Keep a table of how many of each character the window still needs, and a count of how many required characters are still missing. Expand right until missing is 0.', 'Once the window is valid, move the left edge in while it stays valid: any valid window that starts later and ends at the same place is shorter. When the window becomes invalid, expand right again.']
+        ans: ['Keep a table of how many of each character the window still needs, and a count of how many required characters are still missing. Expand right until missing is 0.', 'Once the window is valid, move the left edge in while it stays valid: any valid window that starts later and ends at the same place is shorter. When the window becomes invalid, expand right again.', 'You can also keep separate "needed" and "have" tables and compare them at every step. That works too, but the single missing counter used below avoids rechecking the whole table, which is what keeps it fast.']
       },
       impl: {
         clue: 'A single "missing" counter avoids rechecking the whole table every step. Each edge only moves forward.',
