@@ -1,0 +1,79 @@
+/* DSA Learning Lab — shared tokens and learning components (Design v0.1.0 §2, §6) */
+:root{
+  color-scheme: light;
+  /* neutrals */
+  --ink:#14303a; --muted:#4a6068; --paper:#f7f4ee; --card:#ffffff; --line:#cfd8d6;
+  /* teal = structure, known, primary action */
+  --teal-800:#004d46; --teal-700:#00675e; --teal-600:#0f8a7e; --teal-100:#dcf1ec;
+  /* orange = attention: predict, current step, due, misconception */
+  --orange-800:#8a3608; --orange-700:#a8430a; --orange-600:#d9650f; --orange-100:#fdebd8;
+
+  /* semantic aliases — pages already use these names */
+  --accent:var(--teal-700); --soft:var(--teal-100);
+  --warm:var(--orange-700); --warmbg:var(--orange-100);
+  --focus:var(--orange-700);
+}
+
+/* orange focus ring and current-cell outline everywhere */
+:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
+.cell.current,.slot.current{outline:3px solid var(--orange-600);outline-offset:2px}
+.cell.visited{background:var(--teal-100);border:2px dashed var(--teal-600)}
+
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---- retrieval check + explain box ---- */
+.lc-check,.lc-explain{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:16px 0}
+.lc-check h3,.lc-explain h3{margin:0 0 8px;font-size:1.1rem}
+.lc-tag{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--teal-800);background:var(--teal-100);border-radius:999px;padding:1px 10px;margin-bottom:6px}
+.lc-last{margin:0 0 8px;color:var(--muted);font-size:.92rem}
+.lc-check textarea,.lc-explain textarea{display:block;width:100%;font:inherit;color:var(--ink);padding:10px 12px;border:1px solid #71878f;border-radius:8px;resize:vertical;min-height:84px;margin:4px 0 10px;background:#fff}
+.lc-check fieldset{border:0;padding:0;margin:0 0 10px}
+.lc-check legend{font-weight:650;padding:0;margin-bottom:4px}
+.lc-chips{display:flex;gap:8px;flex-wrap:wrap}
+.lc-chip{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid var(--teal-700);border-radius:999px;background:#fff;color:var(--teal-700);font-weight:650;cursor:pointer}
+.lc-chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.lc-chip:has(input:checked){background:var(--teal-700);color:#fff}
+.lc-chip:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:3px}
+.lc-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.lc-actions .secondary,button.secondary{background:#fff;color:var(--teal-700);border:1px solid var(--teal-700)}
+.lc-hint{font-size:.9rem;color:var(--muted);margin:4px 0 0}
+.lc-answer{background:var(--teal-100);color:var(--teal-800);border-left:4px solid var(--teal-600);border-radius:10px;padding:12px 16px;margin:12px 0}
+.lc-answer:focus{outline:3px solid var(--focus);outline-offset:3px}
+.lc-answer p{margin:6px 0}
+.lc-answer .lc-label{display:block;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-top:6px}
+.lc-answer .lc-mine{color:var(--ink);white-space:pre-wrap}
+.lc-compare{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.lc-callout--miss{background:var(--orange-100);color:var(--orange-800);border-left:4px solid var(--orange-600);border-radius:10px;padding:10px 14px;margin:10px 0;font-weight:600}
+.lc-result{font-weight:650;margin:8px 0 0}
+.lc-grade .grade-btn{min-width:110px}
+.lc-explain .lc-model-label{color:var(--teal-800)}
+
+/* ---- predict gate ---- */
+.lc-predict{background:var(--orange-100);color:var(--ink);border-left:3px solid var(--orange-600);border-radius:10px;padding:14px 18px;margin:16px 0}
+.lc-predict:empty{display:none}
+.lc-predict[hidden]{display:none}
+.lc-tag--predict{background:var(--orange-100);color:var(--orange-800);padding-left:0}
+.lc-predict .lc-tag--predict{font-size:.85rem}
+.lc-pfs{border:0;padding:0;margin:0 0 8px}
+.lc-pfs legend{font-weight:650;padding:0;margin-bottom:8px}
+.lc-pred-out{margin:8px 0 0;font-weight:650}
+.lc-pred-out:empty{display:none}
+.lc-pred-ok{background:var(--teal-100);color:var(--teal-800);border-left:4px solid var(--teal-600);border-radius:8px;padding:8px 12px}
+.lc-pred-diff{background:#fff;color:var(--orange-800);border:2px solid var(--orange-600);border-radius:8px;padding:8px 12px}
+.lc-prefs{margin:12px 0 0}
+.lc-prefs button{min-height:44px}
+
+/* printed copy of the model answer (JS-built components) */
+.lc-print{display:none}
+
+/* a plain <details> check (no JS) keeps its original look */
+details.lc-check{padding:4px 18px}
+
+@media(max-width:650px){.lc-compare{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+@media print{
+  .lc-predict,.lc-prefs{display:none!important}
+  .lc-print{display:block!important}
+  .lc-chips,.lc-chip,.lc-actions,.lc-check textarea,.lc-explain textarea{display:none}
+  .lc-answer{display:block!important;break-inside:avoid}
+}
