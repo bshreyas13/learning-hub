@@ -84,7 +84,8 @@
       function all(list, test) { return list.length ? (list.every(test) ? 1 : (list.some(test) ? 0.5 : 0)) : 0; }
       function ofKind(k) { return items.filter(function (i) { return i.kind === k; }); }
       function answered(i) { return i.log.some(function (e) { return e.ok !== null && e.ok !== undefined; }); }
-      var checks = ofKind('check');
+      var checks = ofKind('check').filter(function (i) { return i.step !== 'apply'; });
+      var drill = ofKind('check').filter(function (i) { return i.step === 'apply'; }).filter(function (i) { return i.log.some(function (e) { return e.ok === 1; }); }).length;
       function srKeys(kind) { return Object.keys(s.selfReport).filter(function (k) { return k.indexOf('w' + week + '-' + kind + '-') === 0; }); }
       function srState(keys) { return keys.length ? all(keys, function (k) { return s.selfReport[k]; }) : 0; }
       var impl = srState(srKeys('implement')), appl = srState(srKeys('apply'));
@@ -98,6 +99,7 @@
         impl = Math.max(impl, lvl(count(0)));
         appl = Math.max(appl, lvl(count(2)));
       }
+      appl = Math.max(appl, drill >= 3 ? 1 : drill >= 1 ? 0.5 : 0);
       return {
         understand: all(ofKind('predict'), answered),
         explain: all(ofKind('explain'), function (i) { return i.log.some(function (e) { return (e.text || '').length >= 20; }); }),
@@ -629,12 +631,14 @@
       return;
     }
     root.hidden = false;
+    function mixedLink() { var a = el('a', 'button secondary', 'Mixed practice'); a.href = 'arrays-strings/index.html#mixed'; return a; }
     if (!queue.length) {
       root.className = 'panel lc-review lc-review--empty';
       var future = answered.map(function (i) { return load().items[i].sr.due; }).sort(function (a, b) { return a - b; })[0];
       var p = el('p', null, 'Nothing due. Next review: ' + dayName(future) + '.');
       p.setAttribute('role', 'status');
       root.appendChild(p);
+      var mp = el('p'); mp.appendChild(mixedLink()); root.appendChild(mp);
       return;
     }
     var hid = nid('lcrh');
@@ -646,6 +650,7 @@
     root.appendChild(h);
     var intro = el('p', null, 'Answer from memory first. Missed cards go to the end of today’s queue and come back until you get them right.');
     root.appendChild(intro);
+    var mpw = el('p'); mpw.appendChild(mixedLink()); root.appendChild(mpw);
     var list = el('ul', 'lc-cards');
     root.appendChild(list);
     var remaining = queue.length;
