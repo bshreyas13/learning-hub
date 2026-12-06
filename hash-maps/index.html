@@ -6,11 +6,11 @@
 <title>Hash maps — compute where to look</title>
 <style>
 :root{color-scheme:light;--ink:#172e39;--muted:#48616b;--paper:#f5f3ed;--card:#fff;--line:#c4d0d2;--accent:#006b62;--soft:#e0f1ed;--warm:#95400b;--warmbg:#fff0db}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 system-ui,sans-serif}main,header,footer{max-width:1080px;margin:auto;padding:28px}header{padding-top:60px}h1{font-size:clamp(2.5rem,7vw,4.6rem);line-height:1.05;letter-spacing:-.045em;max-width:820px;margin:20px 0}h2{font-size:clamp(1.5rem,4vw,2rem);line-height:1.2;margin:8px 0 20px}h3{font-size:1.1rem}p{max-width:78ch}a{color:var(--accent);text-underline-offset:4px}.eyebrow{font-size:.8rem;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}.intro{font-size:1.2rem;max-width:650px}nav{display:flex;gap:12px 24px;flex-wrap:wrap;margin:30px 0}section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:30px;margin-bottom:24px;scroll-margin-top:20px}.note{background:var(--soft);padding:16px 20px;border-radius:10px}.formula{font:600 1.15rem/1.6 ui-monospace,monospace;overflow-wrap:anywhere}.controls{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:20px 0}label{display:block;font-weight:650}input,select,button{font:inherit}input[type=number],input[type=text],select{padding:9px 12px;border:1px solid #71878f;border-radius:7px;max-width:100%;width:160px}button{padding:10px 17px;min-height:44px;border:1px solid var(--accent);border-radius:8px;background:var(--accent);color:white;cursor:pointer;font-weight:650}button.secondary{background:white;color:var(--accent)}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #a43e00;outline-offset:4px}.slots{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin:20px 0}.slot{border:1px solid var(--line);border-radius:8px;min-height:94px;padding:8px;text-align:center;overflow-wrap:anywhere;background:#f7f9f9}.slot small{display:block;color:var(--muted);font-size:.75rem}.slot strong{display:block;font-size:1.05rem}.slot.filled{background:var(--soft)}.slot.visited{border:2px dashed var(--warm);background:var(--warmbg)}.slot.current{outline:3px solid var(--warm);outline-offset:1px}.status{min-height:64px;padding:12px 16px;background:#f2f5f5;border-radius:8px}.muted{color:var(--muted);font-size:.92rem}.two{display:grid;grid-template-columns:1fr 1fr;gap:24px}.stats{display:flex;gap:20px;flex-wrap:wrap;margin:20px 0}.stat{flex:1;min-width:140px;background:var(--soft);padding:14px;border-radius:10px}.stat b{display:block;font-size:1.6rem;font-variant-numeric:tabular-nums}.stat span{font-size:.85rem}input[type=range]{width:100%;min-height:44px;accent-color:var(--accent)}progress{width:100%;height:24px;accent-color:var(--accent)}table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.tablewrap{overflow:auto}caption{text-align:left;font-weight:700;margin:10px 0}.chart{width:100%;display:block;min-width:500px}.chartwrap{overflow-x:auto}.chart text{fill:var(--ink);font:13px system-ui}.chart .grid{stroke:#dce3e4}.chart .bar{fill:var(--accent)}.chart .spike{fill:var(--warm)}.chart .average{stroke:#2545a0;stroke-width:3;fill:none}.legend{display:flex;gap:20px;flex-wrap:wrap;font-size:.9rem}.legend span:before{content:'';display:inline-block;width:18px;height:10px;background:var(--accent);margin-right:7px}.legend span:nth-child(2):before{background:var(--warm)}.legend span:nth-child(3):before{height:3px;background:#2545a0;vertical-align:middle}.growth{display:flex;gap:8px;align-items:end;min-height:120px;margin:20px 0}.growth>div{flex:1;text-align:center}.growth i{display:block;background:var(--soft);border-top:3px solid var(--accent)}.growth b,.growth small{display:block}.skip{position:absolute;left:16px;top:-100px;background:white;padding:10px}.skip:focus{top:10px}summary{cursor:pointer;font-weight:700;padding:12px 0}footer{font-size:.85rem;color:var(--muted);padding-bottom:50px}noscript{display:block;background:var(--warmbg);padding:20px}@media(max-width:700px){header,main,footer{padding:20px}header{padding-top:35px}section{padding:20px}.two{grid-template-columns:1fr}.slots{grid-template-columns:repeat(4,minmax(0,1fr))}.slot{min-height:86px}.controls>div{flex:1;min-width:125px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}@media print{body{background:white}section{break-inside:avoid}button,nav,.skip{display:none}section{border-radius:0}.chartwrap{overflow:visible}}
-.langs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:20px 0}.lang{border:1px solid var(--line);border-radius:12px;padding:16px;background:#f7f9f9;min-width:0}.lang h3{margin:0 0 6px}.lang .tag{font-size:.85rem;color:var(--muted);margin:0 0 10px}.lang pre{margin:12px 0 0;padding:12px;background:#172e39;color:#eef4f3;border-radius:8px;overflow:auto;font:13px/1.5 ui-monospace,monospace}@media(max-width:900px){.langs{grid-template-columns:1fr}}</style>
+.langs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:20px 0}.lang{border:1px solid var(--line);border-radius:12px;padding:16px;background:#f7f9f9;min-width:0}.lang h3{margin:0 0 6px}.lang .tag{font-size:.85rem;color:var(--muted);margin:0 0 10px}.lang pre{margin:12px 0 0;padding:12px;background:#172e39;color:#eef4f3;border-radius:8px;overflow:auto;font:13px/1.5 ui-monospace,monospace}@media(max-width:900px){.langs{grid-template-columns:1fr}}.plist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}.pitem{display:flex;gap:12px;align-items:center;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:64px}.pitem[aria-pressed=true]{background:var(--soft);border:2px solid var(--accent)}.pnum{flex:none;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:750}.pbody strong{display:block}.pbody small{color:var(--muted);font-weight:500}.pdetail{border-top:1px solid var(--line);padding-top:20px}.ptitle{font-size:1.4rem;margin:6px 0 10px}.precord{background:#f2f5f5;border-radius:8px;padding:8px 14px;font-size:.92rem;margin:12px 0}.step{border-left:4px solid var(--accent);padding:4px 0 4px 18px;margin:22px 0}.step h4{margin:0 0 6px;font-size:1.05rem}.step textarea{display:block;width:100%;font:inherit;padding:10px 12px;border:1px solid #71878f;border-radius:8px;resize:vertical;margin-top:4px}.pgate{min-height:1.5em;margin:0}.clue,.answer{border-radius:10px;padding:12px 16px;margin-top:12px}.clue{background:var(--warmbg);border-left:4px solid var(--warm)}.answer{background:var(--soft);border-left:4px solid var(--accent)}.answer p{margin:8px 0}.answer pre{margin:10px 0 0;padding:12px;background:#172e39;color:#eef4f3;border-radius:8px;overflow:auto;font:13px/1.5 ui-monospace,monospace}@media(max-width:900px){.plist{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.plist{grid-template-columns:1fr}}</style>
 </head>
 <body>
 <a class="skip" href="#collision">Skip to interactive lesson</a>
-<header><nav aria-label="Main navigation"><a href="../index.html">DSA Learning Lab</a><a href="../foundations/index.html">Week 1: Foundations</a><a href="index.html" aria-current="page">Week 2: Hash maps</a></nav><div class="eyebrow">Week 2 / Hash maps</div><h1>Hash maps.<br>Compute where to look.</h1><p class="intro">Trade some extra memory for fast access. Explore what happens when keys collide—and why occasional expensive insertions can still be efficient over time.</p><nav aria-label="Lesson sections"><a href="#what">What is a hash map?</a><a href="#collision">01 Probing</a><a href="#load">02 Load factor</a><a href="#resize">03 Resizing</a><a href="#cost">04 Amortization</a><a href="#languages">Across languages</a><a href="#design">05 System design</a></nav><div class="note"><strong>Our teaching model:</strong> integer keys, initial slot = key modulo capacity, then linear probing. This is a deliberately simplified hash map, not a simulation of Python’s dictionary.</div></header>
+<header><nav aria-label="Main navigation"><a href="../index.html">DSA Learning Lab</a><a href="../foundations/index.html">Week 1: Foundations</a><a href="index.html" aria-current="page">Week 2: Hash maps</a></nav><div class="eyebrow">Week 2 / Hash maps</div><h1>Hash maps.<br>Compute where to look.</h1><p class="intro">Trade some extra memory for fast access. Explore what happens when keys collide—and why occasional expensive insertions can still be efficient over time.</p><nav aria-label="Lesson sections"><a href="#what">What is a hash map?</a><a href="#collision">01 Probing</a><a href="#load">02 Load factor</a><a href="#resize">03 Resizing</a><a href="#cost">04 Amortization</a><a href="#languages">Across languages</a><a href="#design">05 System design</a><a href="#practice">Practice</a></nav><div class="note"><strong>Our teaching model:</strong> integer keys, initial slot = key modulo capacity, then linear probing. This is a deliberately simplified hash map, not a simulation of Python’s dictionary.</div></header>
 <main><noscript>Enable JavaScript for the experiments. All explanations remain readable offline without it.</noscript>
 <section id="what"><div class="eyebrow">Start here</div><h2>What is a hash map?</h2><p>A hash map stores <strong>key → value</strong> pairs, like a phone book that maps a name to a number. Instead of searching every entry, it <strong>computes</strong> which slot a key belongs in, then goes straight there. That is why lookups, inserts and deletes are fast on average, no matter how many entries are stored.</p><figure style="margin:20px 0"><img src="what-is-a-hash-map.gif" alt="Animation: the key 10 is run through 10 mod 8 to get slot 2 and stored there; key 7 goes to slot 7; looking up key 10 recomputes slot 2 and finds Alice immediately." width="840" height="330" style="max-width:100%;height:auto;border:1px solid var(--line);border-radius:12px"><figcaption class="muted">The same computation finds the slot when storing and when looking up.</figcaption></figure><p class="muted">Two different keys can compute the same slot. That is a collision, and the next section shows how it is handled.</p></section>
 <section id="collision"><div class="eyebrow">01 / A collision is not a duplicate</div><h2>Same starting slot. Different keys.</h2><p>A map associates a <strong>key with a value</strong>: 10 → Alice. Internally, a hash helps choose a starting slot. Here, both 10 mod 8 and 18 mod 8 equal 2. Compare keys at each visited slot; never overwrite a different key just because it collides.</p><p class="formula">start = ((key % 8) + 8) % 8<br>next = (current + 1) % 8</p><p class="muted">The normalized modulo also handles negative integers. Slot indices run from 0 to 7.</p>
@@ -33,6 +33,7 @@ ages.insert("alice", 30);
 ages.get("alice");        // Some(&amp;30)
 *ages.entry("bob").or_insert(0) += 1;</pre></div></div><div class="tablewrap"><table><caption>Typical default behavior (details vary by version and standard library)</caption><thead><tr><th scope="col"></th><th scope="col">Python</th><th scope="col">C++</th><th scope="col">Rust</th></tr></thead><tbody><tr><th scope="row">Collision strategy</th><td>Open addressing</td><td>Chaining</td><td>Open addressing (SwissTable)</td></tr><tr><th scope="row">Iteration order</th><td>Insertion order</td><td>Unspecified</td><td>Unspecified, varies between runs</td></tr><tr><th scope="row">Hash defense</th><td>Randomized string hashing (SipHash)</td><td>None required by the standard</td><td>Randomized SipHash-1-3 by default</td></tr><tr><th scope="row">Swap the hasher?</th><td>Define <code>__hash__</code> on your type</td><td>Yes, a template parameter</td><td>Yes, a type parameter (for example FxHash or ahash)</td></tr></tbody></table></div><p class="note"><strong>Takeaway:</strong> “hash map” names an interface and an idea, not one algorithm. When performance or security matters, check your language’s documentation and measure with your real keys.</p></section>
 <section id="design"><div class="eyebrow">05 / The system-design takeaway</div><h2>Choose for the workload—and its costly moments.</h2><p>Hash maps combine computed starting locations, collision handling, spare capacity, and occasional rebuilding to keep expected access cheap. Decide which operations your system needs before choosing the structure.</p><div class="tablewrap"><table><caption>Design choices and their consequences</caption><thead><tr><th scope="col">Need</th><th scope="col">What to consider</th></tr></thead><tbody><tr><td>Fast key-based access</td><td>A hash map fits exact-key lookup; ordered range queries may call for a tree or sorted index.</td></tr><tr><td>Lower memory usage</td><td>Higher load saves space but can increase probing; lower load buys headroom.</td></tr><tr><td>Predictable tail latency</td><td>Amortized O(1) is not a per-request limit. Consider pre-sizing where supported or an implementation with incremental rebuilding.</td></tr><tr><td>Untrusted or skewed keys</td><td>Hash quality matters. Evaluate collision defenses and the actual input distribution.</td></tr><tr><td>Growth under load</td><td>Budget for temporary memory during rebuilding and measure resize pauses, not just average throughput.</td></tr></tbody></table></div><p class="note"><strong>Remember:</strong> cheap on average does not mean free, and fast over a sequence does not mean every operation is fast.</p></section>
+<section id="practice"><div class="eyebrow">Practice and individual assessment</div><h2>Six problems, solved by thinking first</h2><p>Work in order. For every problem, write a baseline, an improvement, time and space costs, and tests. Use clues only after your own attempt, and note any assistance: the page keeps a count for you. Your notes are saved in this browser only.</p><noscript><p class="note">Enable JavaScript for the interactive problem list.</p></noscript><div id="practice-app"><div class="plist" role="group" aria-label="Problems"></div><div class="pdetail" aria-live="polite"></div></div></section>
 </main><footer><p><a href="../index.html">Back to the learning roadmap</a> · <a href="../foundations/index.html">Review Week 1</a></p>Standalone learning page • No libraries, tracking, or network requests • Share this HTML file and open it in a modern browser. Changes are local to the page and reset when it is reloaded.</footer>
 <script>
 'use strict';
@@ -53,5 +54,402 @@ $('resize-toggle').onclick=()=>{expanded=!expanded;resizeView();};$('resize-rows
 function costs(N){let capacity=4,total=0;const rows=[];for(let i=1;i<=N;i++){let moved=0;if(i>capacity*.75){moved=i-1;capacity*=2;}const cost=1+moved;total+=cost;rows.push({i,moved,cost,total,mean:total/i,capacity});}return rows;}
 function renderCost(){const N=+$('count').value,rows=costs(N),last=rows.at(-1);$('count-label').textContent=N;$('total').textContent=last.total;$('mean').textContent=last.mean.toFixed(3);$('capacity').textContent=last.capacity;$('add-cost').disabled=N===96;const max=Math.max(5,...rows.map(r=>r.cost)),y=v=>250-v/max*210,x=i=>55+(i-.5)*820/N;let s='';for(let t=0;t<=4;t++){const v=max*t/4;s+='<line class="grid" x1="55" x2="875" y1="'+y(v)+'" y2="'+y(v)+'"/><text x="45" y="'+(y(v)+4)+'" text-anchor="end">'+Number(v.toFixed(1))+'</text>';}s+='<text x="55" y="20">Work units</text><text x="465" y="294" text-anchor="middle">Insertion number</text>';rows.forEach(r=>{const w=820/N*.75;s+='<rect class="'+(r.moved?'spike':'bar')+'" x="'+(x(r.i)-w/2)+'" y="'+y(r.cost)+'" width="'+w+'" height="'+(250-y(r.cost))+'"><title>Insertion '+r.i+': '+r.cost+' units; moved '+r.moved+'</title></rect>';});s+='<polyline class="average" points="'+rows.map(r=>x(r.i)+','+y(r.mean)).join(' ')+'"/>';const ticks=[...new Set([1,Math.ceil(N/4),Math.ceil(N/2),Math.ceil(3*N/4),N])];ticks.forEach(i=>s+='<text x="'+x(i)+'" y="272" text-anchor="middle">'+i+'</text>');$('chart-marks').innerHTML=s;$('chart-desc').textContent=N+' insertions use '+last.total+' work units, averaging '+last.mean.toFixed(3)+'. Resize spikes at '+rows.filter(r=>r.moved).map(r=>r.i).join(', ')+'. Exact data follow.';$('cost-rows').innerHTML=rows.map(r=>'<tr><th scope="row">'+r.i+'</th><td>'+r.moved+'</td><td>'+r.cost+'</td><td>'+r.total+'</td><td>'+r.mean.toFixed(3)+'</td><td>'+r.capacity+'</td></tr>').join('');const capacities=[4,...rows.filter(r=>r.moved).map(r=>r.capacity)];$('growth').innerHTML=capacities.map(c=>'<div><i style="height:'+Math.max(3,100*c/last.capacity)+'px"></i><b>'+c+'</b><small>slots</small></div>').join('');const moves=rows.filter(r=>r.moved).map(r=>r.moved);$('series').textContent='Relocations: '+(moves.length?moves.join(' + ')+' = '+(last.total-N):'0')+'. Total: '+N+' + '+(last.total-N)+' = '+last.total+'.';}
 $('count').oninput=renderCost;$('add-cost').onclick=()=>{$('count').value=Math.min(96,+$('count').value+1);renderCost();};$('reset-cost').onclick=()=>{$('count').value=1;renderCost();};reset(true);load();resizeView();renderCost();
-</script></body></html>
+</script><script>
+(function () {
+  var KEY = 'dsa-hash-practice-v1';
+  var MIN_CHARS = 20;
+
+  var P = [
+    {
+      id: 'dup', n: 1, title: 'Contains Duplicate', lvl: 'Easy',
+      statement: 'Return whether an integer array has any repeated value.',
+      example: '[1, 2, 3, 1] → True',
+      base: {
+        clue: 'Which pairs of positions could hold equal values? How many pairs are there?',
+        ans: ['Compare every pair (i, j) with i < j and return True on the first match.', 'Time O(n²), extra space O(1).']
+      },
+      idea: {
+        q: 'As you scan left to right, what facts about the earlier values matter? Explain why a set is sufficient.',
+        clue: 'For the current value you only need one yes/no fact about the past. It is not where a value was, nor how often.',
+        ans: ['The only fact that matters is: "Have I seen this value before?"', 'A set answers exactly that with membership tests, so it is sufficient. Positions and counts would be extra information you never use.']
+      },
+      impl: {
+        clue: 'Check the set before you add the current value to it.',
+        ans: ['Walk the array once. If the value is already in the set, return True; otherwise add it.'],
+        code: 'def contains_duplicate(nums):\n    seen = set()\n    for x in nums:\n        if x in seen:\n            return True\n        seen.add(x)\n    return False'
+      },
+      cost: {
+        clue: 'One pass, one set operation per element. What does the set grow to in the worst case?',
+        ans: ['Expected time O(n), space O(n). You traded memory for speed.', 'Alternative: sort first (O(n log n) time) and compare neighbors, which needs little extra space if you may modify the input.']
+      },
+      tests: {
+        clue: 'Think about the smallest inputs and the "nothing repeats" case.',
+        ans: ['[] → False', '[7] → False', '[1, 2, 3] → False (all distinct)', '[1, 1] → True', '[1, 2, 3, 1] → True (repeat far apart)']
+      },
+      stretch: {
+        q: 'Stretch: return the first repeated value instead of True/False.',
+        clue: 'Which value does your loop find at the moment it detects a repeat?',
+        ans: ['Return x at the moment `x in seen` is true; return None if the loop ends. This is the first value whose second occurrence appears, which is what "first repeated" means when scanning left to right.']
+      }
+    },
+    {
+      id: 'two', n: 2, title: 'Two Sum', lvl: 'Easy',
+      statement: 'Return the indices of two distinct elements whose sum is target. Assume exactly one answer.',
+      example: '[2, 7, 11, 15], target 9 → [0, 1]',
+      base: {
+        clue: 'Which pairs of indices could work? How many are there?',
+        ans: ['Try every pair i < j and return [i, j] when nums[i] + nums[j] == target.', 'Time O(n²), extra space O(1).']
+      },
+      idea: {
+        q: 'What partner does the current value need? Explain how you avoid using the same index twice.',
+        clue: 'If the current value is x, the partner must equal target − x. Where could you have recorded earlier values so that lookup is instant?',
+        ans: ['Keep a map from value → index for elements already seen. For the current x, look up target − x.', 'Look up the partner before inserting the current value. Then the partner always comes from an earlier index, so an index can never pair with itself.']
+      },
+      impl: {
+        clue: 'Order of operations inside the loop: lookup first, store second.',
+        ans: ['One pass with a dict from value to index.'],
+        code: 'def two_sum(nums, target):\n    index = {}                 # value -> index\n    for i, x in enumerate(nums):\n        j = index.get(target - x)\n        if j is not None:\n            return [j, i]\n        index[x] = i'
+      },
+      cost: {
+        clue: 'One dict lookup and one insert per element. What does the dict hold at most?',
+        ans: ['Expected time O(n), space O(n).', 'Correct because every pair (j, i) with j < i is considered exactly when i is processed: j is in the map, so the complement is found.']
+      },
+      tests: {
+        clue: 'Duplicates, negatives, and a value that would need itself as the partner.',
+        ans: ['[3, 3], target 6 → [0, 1] (duplicates; works because we look up before inserting)', '[3, 2, 4], target 6 → [1, 2], not [0, 0] (a value must not pair with itself)', '[-1, -2, -3, -4, -5], target -8 → [2, 4] (negatives)', '[0, 4, 3, 0], target 0 → [0, 3] (zero)']
+      },
+      stretch: {
+        q: 'Stretch: define the behavior when no answer exists.',
+        clue: 'What does your function return today if the loop finishes? Is that a good signal to the caller?',
+        ans: ['Pick one and document it: raise ValueError, return an empty list, or return None. Raising is clearest when "no answer" is a caller bug; returning an empty result suits cases where "none" is normal.']
+      }
+    },
+    {
+      id: 'anagram', n: 3, title: 'Valid Anagram', lvl: 'Easy',
+      statement: 'Return whether two strings contain identical character counts. Treat characters literally.',
+      example: '"anagram", "nagaram" → True',
+      base: {
+        clue: 'If two strings are anagrams, what do they look like once their characters are put in the same order?',
+        ans: ['Sort both strings and compare them.', 'Time O(n log n), extra space O(n) for the sorted copies.']
+      },
+      idea: {
+        q: 'Membership alone loses which information? Explain why counts suffice.',
+        clue: '"aab" and "abb" use the same set of letters. What differs?',
+        ans: ['A set loses how many times each character appears.', 'Two strings are anagrams exactly when every character occurs the same number of times in both, so equal count tables are necessary and sufficient. Order never matters.']
+      },
+      impl: {
+        clue: 'You can compare two count tables directly. Is there a cheap check you can do before counting?',
+        ans: ['Different lengths can never be anagrams, so reject those first, then compare the counts.'],
+        code: 'from collections import Counter\n\ndef is_anagram(a, b):\n    return len(a) == len(b) and Counter(a) == Counter(b)'
+      },
+      cost: {
+        clue: 'Count the work for each string, then ask how many distinct keys a table can have.',
+        ans: ['Time O(n). Space O(k), where k is the number of distinct characters (bounded by the alphabet size, not by n).']
+      },
+      tests: {
+        clue: 'Same letters with different counts, and mismatched sizes.',
+        ans: ['"aab" vs "abb" → False (same letters, different counts)', '"abc" vs "ab" → False (unequal lengths)', '"" vs "" → True', '"aabb" vs "bbaa" → True (repeated letters)']
+      },
+      stretch: {
+        q: 'Stretch: specify how case and spaces are handled.',
+        clue: 'Decide first, then apply the same normalization to both inputs before counting.',
+        ans: ['The task says to treat characters literally, so "A" and "a" differ. To ignore case and spaces, normalize both inputs first, for example `a.lower().replace(" ", "")`, and state that rule in your docstring.']
+      }
+    },
+    {
+      id: 'unique', n: 4, title: 'First Unique Character', lvl: 'Easy',
+      statement: 'Return the index of the first character that appears exactly once, or -1 if there is none.',
+      example: '"leetcode" → 0;  "aabb" → -1',
+      base: {
+        clue: 'For each position, how would you decide whether that character appears anywhere else?',
+        ans: ['For each index, scan the whole string to count that character; return the first index whose count is 1.', 'Time O(n²), extra space O(1).']
+      },
+      idea: {
+        q: 'How do you separate frequency from original position? Explain how you preserve "first".',
+        clue: 'A table of counts forgets order. What else could you walk in order after counting?',
+        ans: ['Do two passes. Pass 1 builds counts per character. Pass 2 walks the original string left to right and returns the first index whose character has count 1.', '"First" is preserved because pass 2 follows the string order, not the table order.']
+      },
+      impl: {
+        clue: 'Pass 1 counts; pass 2 uses enumerate over the original string.',
+        ans: ['Count once, then scan again.'],
+        code: 'from collections import Counter\n\ndef first_unique(s):\n    counts = Counter(s)\n    for i, ch in enumerate(s):\n        if counts[ch] == 1:\n            return i\n    return -1'
+      },
+      cost: {
+        clue: 'Two linear passes. How large can the count table get?',
+        ans: ['Time O(n), space O(k) for k distinct characters.']
+      },
+      tests: {
+        clue: 'Empty input, no unique character, and the unique character at the very end.',
+        ans: ['"" → -1', '"aabb" → -1', '"aabbc" → 4 (unique final character)', '"leetcode" → 0', '"loveleetcode" → 2']
+      },
+      stretch: {
+        q: 'Stretch: how would you answer "first unique so far" for a stream of characters?',
+        clue: 'You need counts, plus a way to remember arrival order of candidates and discard the ones that stop being unique.',
+        ans: ['Keep a count table and a queue of candidate characters in arrival order. When a character arrives, increment its count and enqueue it if this is its first appearance. Before answering, pop the front while its count is above 1; the front is the current first unique character.']
+      }
+    },
+    {
+      id: 'group', n: 5, title: 'Group Anagrams', lvl: 'Medium',
+      statement: 'Group strings that are anagrams of each other. The order of groups does not matter.',
+      example: '["eat", "tea", "tan", "ate"] → [["eat", "tea", "ate"], ["tan"]]',
+      base: {
+        clue: 'Keep a list of groups. For each new word, which existing groups would you have to look at?',
+        ans: ['For each word, compare it with a representative of every existing group (for example with a sorted-letters or count check) and join the first match, else start a new group.', 'Many comparisons per word, so roughly quadratic in the number of words.']
+      },
+      idea: {
+        q: 'Equivalent words need the same hashable signature. What signature works, and why does it produce no false matches?',
+        clue: 'What can you compute from a word that is identical for every anagram of it, and that can be a dictionary key?',
+        ans: ['Use the word\'s letters in sorted order as the key ("eat", "tea" and "ate" all become "aet").', 'Two words have the same sorted form exactly when they have the same multiset of characters, which is the definition of anagrams. So equal keys never join non-anagrams, and anagrams never get split.']
+      },
+      impl: {
+        clue: 'A dict from signature to list of words; defaultdict(list) removes the "key missing" branch.',
+        ans: ['Compute each word\'s key and append the word to that key\'s list.'],
+        code: 'from collections import defaultdict\n\ndef group_anagrams(words):\n    groups = defaultdict(list)\n    for w in words:\n        groups["".join(sorted(w))].append(w)\n    return list(groups.values())'
+      },
+      cost: {
+        clue: 'Let n be the number of words and k the maximum word length. What does sorting one word cost?',
+        ans: ['Time O(n · k log k): sort each word once. Space O(n · k) for the groups and keys.']
+      },
+      tests: {
+        clue: 'Empty strings and exact duplicates are the awkward ones.',
+        ans: ['[""] → [[""]]', '["", ""] → [["", ""]]', '["a", "a"] → [["a", "a"]] (duplicates stay together)', '["ab", "ba", "abc"] → two groups (different lengths never match)']
+      },
+      stretch: {
+        q: 'Stretch: for lowercase a–z only, compare sorted keys with 26-count tuples. Derive both costs using n words and maximum length k.',
+        clue: 'Building a 26-count tuple touches each character once and then the 26 slots. Compare that with sorting.',
+        ans: ['Count key: one pass over the word plus a 26-slot tuple, so O(k + 26) = O(k) per word and O(n · k) total time. Sorted key: O(n · k log k) total.', 'Both use O(n · k) space. The count key is asymptotically faster for long words; for short words the difference is small and sorting is simpler.']
+      }
+    },
+    {
+      id: 'window', n: 6, title: 'Minimum Window Substring', lvl: 'Optional hard',
+      statement: 'Return the shortest substring of s that contains every character of t, with multiplicity. Return "" if impossible. Assume t is non-empty.',
+      example: 's = "ADOBECODEBANC", t = "ABC" → "BANC"',
+      base: {
+        clue: 'How many substrings does s have, and what would checking one cost?',
+        ans: ['Enumerate every substring, count its characters, and keep the shortest that covers t.', 'About O(n²) substrings, each checked in up to O(n): O(n³) naively, or O(n²) if you extend counts incrementally.']
+      },
+      idea: {
+        q: 'Track required and current frequencies while expanding and shrinking a window. When does shrinking stay valid?',
+        clue: 'Move the right edge until the window covers t. Then, what could you try to do with the left edge?',
+        ans: ['Keep a table of how many of each character the window still needs, and a count of how many required characters are still missing. Expand right until missing is 0.', 'Once the window is valid, move the left edge in while it stays valid: any valid window that starts later and ends at the same place is shorter. When the window becomes invalid, expand right again.']
+      },
+      impl: {
+        clue: 'A single "missing" counter avoids rechecking the whole table every step. Each edge only moves forward.',
+        ans: ['need[c] > 0 means the window still needs c. Characters outside t go negative, which is harmless.'],
+        code: 'from collections import Counter\n\ndef min_window(s, t):\n    need = Counter(t)\n    missing = len(t)\n    best_start, best_len = 0, float("inf")\n    left = 0\n    for right, ch in enumerate(s):\n        if need[ch] > 0:\n            missing -= 1\n        need[ch] -= 1\n        while missing == 0:\n            if right - left + 1 < best_len:\n                best_start, best_len = left, right - left + 1\n            need[s[left]] += 1\n            if need[s[left]] > 0:\n                missing += 1\n            left += 1\n    return "" if best_len == float("inf") else s[best_start:best_start + best_len]'
+      },
+      cost: {
+        clue: 'How many times can each pointer move across the string?',
+        ans: ['Each of left and right only moves forward, at most |s| times, so time is O(|s| + |t|). Space O(k) for k distinct characters.', 'Correctness: the window is shrunk only while it still covers t, and every minimal window is reached because for each right edge we shrink as far as validity allows.']
+      },
+      tests: {
+        clue: 'Repeated characters in t, no match at all, and t longer than s.',
+        ans: ['s = "ABA", t = "AA" → "ABA" (repeats in t need two A\'s)', 's = "A", t = "B" → "" (no match)', 's = "A", t = "AA" → "" (t longer than s)', 's = "ADOBECODEBANC", t = "ABC" → "BANC"']
+      },
+      stretch: {
+        q: 'Preview: what pattern does this foreshadow for Week 3?',
+        clue: 'Two pointers that both move forward over the same array or string.',
+        ans: ['This is the sliding-window pattern. Skipping this problem does not lower the assessment.']
+      }
+    }
+  ];
+
+  function steps(p) {
+    return [
+      { t: 'Baseline', q: 'Write the simplest correct approach, even if it is slow. What are its time and space costs?', o: p.base },
+      { t: 'Key idea', q: p.idea.q, o: p.idea },
+      { t: 'Improvement', q: 'Now write the improved version. What do you store, and when do you check it?', o: p.impl },
+      { t: 'Costs and correctness', q: 'State the time and space costs of your improvement, and explain why it is correct.', o: p.cost },
+      { t: 'Tests', q: 'List the tests you would write, including edge cases.', o: p.tests },
+      { t: 'Stretch', q: p.stretch.q, o: p.stretch }
+    ];
+  }
+
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { state = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ } }
+  function S(id) {
+    if (!state[id]) state[id] = { unlocked: 1, notes: [], clue: [], ans: [] };
+    return state[id];
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  var root = document.getElementById('practice-app');
+  if (!root) return;
+  var list = root.querySelector('.plist');
+  var detail = root.querySelector('.pdetail');
+  var current = null;
+
+  function isDone(p) { return !!S(p.id).ans[4]; }
+
+  function renderList() {
+    list.textContent = '';
+    P.forEach(function (p) {
+      var b = el('button', 'pitem');
+      b.type = 'button';
+      b.setAttribute('aria-pressed', current === p.id ? 'true' : 'false');
+      var num = el('span', 'pnum', String(p.n));
+      var body = el('span', 'pbody');
+      body.appendChild(el('strong', null, p.title));
+      body.appendChild(el('small', null, p.lvl + (isDone(p) ? ' · ✓ done' : '')));
+      b.appendChild(num);
+      b.appendChild(body);
+      b.addEventListener('click', function () { open(p.id); });
+      list.appendChild(b);
+    });
+  }
+
+  function counts(id) {
+    var st = S(id);
+    var c = st.clue.filter(Boolean).length, a = st.ans.filter(Boolean).length;
+    return { c: c, a: a };
+  }
+
+  function updateRecord(p, rec) {
+    var k = counts(p.id);
+    rec.textContent = 'Assistance record: ' + k.c + ' clue' + (k.c === 1 ? '' : 's') + ' used, ' + k.a + ' answer' + (k.a === 1 ? '' : 's') + ' viewed.';
+  }
+
+  function open(id) {
+    current = id;
+    var p = P.filter(function (x) { return x.id === id; })[0];
+    var st = S(id);
+    var all = steps(p);
+    detail.textContent = '';
+
+    detail.appendChild(el('div', 'eyebrow', 'Problem ' + p.n + ' · ' + p.lvl));
+    detail.appendChild(el('h3', 'ptitle', p.title));
+    detail.appendChild(el('p', null, p.statement));
+    detail.appendChild(el('p', 'formula', p.example));
+    detail.appendChild(el('p', 'muted', 'Work in your head or on paper first. Type your attempt in each box: a clue unlocks once you have written at least ' + MIN_CHARS + ' characters, and the answer unlocks after the clue.'));
+
+    var rec = el('p', 'precord');
+    rec.setAttribute('role', 'status');
+    detail.appendChild(rec);
+
+    var stepsBox = el('div', 'psteps');
+    detail.appendChild(stepsBox);
+
+    function addStep(i) {
+      var s = all[i];
+      var box = el('div', 'step');
+      box.appendChild(el('h4', null, 'Step ' + (i + 1) + ' of ' + all.length + ' · ' + s.t));
+      box.appendChild(el('p', null, s.q));
+
+      var tid = 'pn-' + id + '-' + i;
+      var lab = el('label', 'muted', 'Your attempt');
+      lab.setAttribute('for', tid);
+      box.appendChild(lab);
+      var ta = el('textarea');
+      ta.id = tid;
+      ta.rows = 4;
+      ta.value = st.notes[i] || '';
+      box.appendChild(ta);
+
+      var controls = el('div', 'controls');
+      var clueBtn = el('button', 'secondary', 'Get a clue');
+      clueBtn.type = 'button';
+      var ansBtn = el('button', null, 'Show answer');
+      ansBtn.type = 'button';
+      controls.appendChild(clueBtn);
+      controls.appendChild(ansBtn);
+      box.appendChild(controls);
+      var gate = el('p', 'muted pgate');
+      box.appendChild(gate);
+
+      var clueBox = el('div', 'clue');
+      clueBox.setAttribute('tabindex', '-1');
+      clueBox.appendChild(el('strong', null, 'Clue: '));
+      clueBox.appendChild(document.createTextNode(s.o.clue));
+      clueBox.hidden = true;
+      box.appendChild(clueBox);
+
+      var ansBox = el('div', 'answer');
+      ansBox.setAttribute('tabindex', '-1');
+      ansBox.appendChild(el('strong', null, 'Answer'));
+      s.o.ans.forEach(function (line) { ansBox.appendChild(el('p', null, line)); });
+      if (s.o.code) {
+        var pre = el('pre');
+        pre.appendChild(el('code', null, s.o.code));
+        ansBox.appendChild(pre);
+      }
+      ansBox.hidden = true;
+      box.appendChild(ansBox);
+
+      function refresh() {
+        var enough = (ta.value || '').trim().length >= MIN_CHARS;
+        clueBtn.disabled = !!st.clue[i] || !enough;
+        ansBtn.disabled = !!st.ans[i] || !st.clue[i];
+        clueBox.hidden = !st.clue[i];
+        ansBox.hidden = !st.ans[i];
+        if (st.ans[i]) gate.textContent = '';
+        else if (st.clue[i]) gate.textContent = 'Compare the clue with your attempt, revise, then reveal the answer.';
+        else if (!enough) gate.textContent = 'Write your own attempt first (' + Math.max(0, MIN_CHARS - (ta.value || '').trim().length) + ' more characters) to unlock a clue.';
+        else gate.textContent = 'Ready: you can ask for a clue.';
+        updateRecord(p, rec);
+      }
+
+      ta.addEventListener('input', function () { st.notes[i] = ta.value; save(); refresh(); });
+      clueBtn.addEventListener('click', function () {
+        st.clue[i] = true; save(); refresh(); clueBox.focus();
+      });
+      ansBtn.addEventListener('click', function () {
+        st.ans[i] = true; save();
+        if (i + 1 < all.length && st.unlocked < i + 2) {
+          st.unlocked = i + 2; save();
+          addStep(i + 1);
+        }
+        refresh(); renderList(); ansBox.focus();
+      });
+
+      stepsBox.appendChild(box);
+      refresh();
+    }
+
+    for (var i = 0; i < st.unlocked; i++) addStep(i);
+
+    var tools = el('div', 'controls');
+    var copy = el('button', 'secondary', 'Copy my notes');
+    copy.type = 'button';
+    var note = el('span', 'muted');
+    note.setAttribute('role', 'status');
+    copy.addEventListener('click', function () {
+      var k = counts(id);
+      var out = [p.n + '. ' + p.title, 'Assistance: ' + k.c + ' clue(s), ' + k.a + ' answer(s) viewed', ''];
+      all.forEach(function (s, j) {
+        if (j < st.unlocked) out.push('## ' + s.t, (st.notes[j] || '(no attempt written)'), '');
+      });
+      var text = out.join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { note.textContent = 'Copied.'; }, function () { note.textContent = 'Copy failed. Select the text in your boxes instead.'; });
+      } else {
+        note.textContent = 'Clipboard unavailable in this browser.';
+      }
+    });
+    var reset = el('button', 'secondary', 'Reset this problem');
+    reset.type = 'button';
+    reset.addEventListener('click', function () {
+      if (window.confirm('Clear your notes and progress for "' + p.title + '"?')) {
+        delete state[id]; save(); open(id); renderList();
+      }
+    });
+    tools.appendChild(copy);
+    tools.appendChild(reset);
+    tools.appendChild(note);
+    detail.appendChild(tools);
+
+    renderList();
+  }
+
+  renderList();
+  detail.appendChild(el('p', 'muted', 'Choose a problem from the list to begin. Work in order if you can: later problems reuse earlier ideas.'));
+})();
+</script>
+</body></html>
 
