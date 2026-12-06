@@ -81,6 +81,31 @@ nav.lc-rail{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;max-widt
   .lc-has-rail header,.lc-has-rail footer{max-width:1340px;padding-left:258px}
 }
 
+/* ---- hub: review panel + mastery dots ---- */
+.lc-review{background:var(--orange-100);border-color:#ecc9a4}
+.lc-review h2{color:var(--orange-800);margin-top:0}
+.lc-review--empty{background:var(--teal-100);color:var(--teal-800);border-color:#b7dcd4}
+.lc-review--empty p{margin:0}
+.lc-badge{display:inline-block;min-width:1.7em;text-align:center;background:var(--orange-600);color:#fff;border-radius:999px;font-size:.8em;padding:0 .5em;vertical-align:middle}
+.lc-cards{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:14px}
+.lc-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.lc-card--clear{opacity:.7;border-color:var(--teal-600)}
+.lc-cardtop{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.lc-star{color:var(--orange-800);font-weight:700;font-size:.85rem}
+.lc-cardq{font-weight:650;margin:6px 0}
+.lc-caught{font-weight:650;color:var(--teal-800);background:var(--teal-100);border-radius:8px;padding:8px 12px}
+.lc-mastery{margin-top:12px}
+.lc-dots{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px}
+.lc-dotitem{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;color:var(--muted)}
+.lc-dot{position:relative;width:14px;height:14px;border-radius:50%;box-sizing:border-box;flex:none}
+.lc-dot--none{border:2px solid var(--line);background:#fff}
+.lc-dot--half{border:2px solid var(--teal-600);background:linear-gradient(90deg,var(--teal-600) 50%,#fff 50%)}
+.lc-dot--full{border:2px solid var(--teal-700);background:var(--teal-700)}
+.lc-dot--due::after{content:"";position:absolute;right:-5px;top:-5px;width:8px;height:8px;border-radius:50%;background:var(--orange-600);border:1px solid #fff}
+.lc-duetxt{color:var(--orange-800);font-weight:700}
+.lc-planned{display:inline-block;margin-top:4px;font-size:.82rem;color:var(--muted)}
+.lc-mastery[data-planned]{margin-top:6px}
+
 /* printed copy of the model answer (JS-built components) */
 .lc-print{display:none}
 
@@ -90,6 +115,7 @@ details.lc-check{padding:4px 18px}
 @media(max-width:650px){.lc-compare{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 @media print{
+  .lc-review{display:none!important}
   [hidden].lc-section{display:block!important}
   .lc-continue,.lc-rail{display:none!important}
   .lc-predict,.lc-prefs{display:none!important}

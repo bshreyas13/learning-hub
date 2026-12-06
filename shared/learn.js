@@ -36,10 +36,11 @@
     seen: function (id, meta) {
       var s = load();
       if (!s.items[id]) {
-        s.items[id] = { week: meta.week, kind: meta.kind, step: meta.step, href: meta.href, prompt: meta.prompt, log: [], sr: { stage: 0, due: 0, sessionsOk: 0 } };
+        s.items[id] = { week: meta.week, kind: meta.kind, step: meta.step, href: meta.href, prompt: meta.prompt, answer: meta.answer || '', log: [], sr: { stage: 0, due: 0, sessionsOk: 0 } };
       } else {
         var it = s.items[id];
         it.week = meta.week; it.kind = meta.kind; it.step = meta.step; it.href = meta.href; it.prompt = meta.prompt;
+        if (meta.answer) it.answer = meta.answer;
       }
       return s.items[id];
     },
@@ -84,12 +85,24 @@
       function ofKind(k) { return items.filter(function (i) { return i.kind === k; }); }
       function answered(i) { return i.log.some(function (e) { return e.ok !== null && e.ok !== undefined; }); }
       var checks = ofKind('check');
-      var sr = Object.keys(s.selfReport).filter(function (k) { return k.indexOf('w' + week + '-implement-') === 0; });
+      function srKeys(kind) { return Object.keys(s.selfReport).filter(function (k) { return k.indexOf('w' + week + '-' + kind + '-') === 0; }); }
+      function srState(keys) { return keys.length ? all(keys, function (k) { return s.selfReport[k]; }) : 0; }
+      var impl = srState(srKeys('implement')), appl = srState(srKeys('apply'));
+      if (week === 2) {   // read-only: Week 2 practice app (dsa-hash-practice-v1)
+        var pr = {};
+        try { pr = JSON.parse(localStorage.getItem('dsa-hash-practice-v1')) || {}; } catch (e) { pr = {}; }
+        var count = function (idx) {
+          return Object.keys(pr).filter(function (k) { var n = pr[k] && pr[k].notes; return n && typeof n[idx] === 'string' && n[idx].trim().length >= 20; }).length;
+        };
+        var lvl = function (n) { return n >= 3 ? 1 : n >= 1 ? 0.5 : 0; };
+        impl = Math.max(impl, lvl(count(0)));
+        appl = Math.max(appl, lvl(count(2)));
+      }
       return {
         understand: all(ofKind('predict'), answered),
         explain: all(ofKind('explain'), function (i) { return i.log.some(function (e) { return (e.text || '').length >= 20; }); }),
-        implement: sr.length ? all(sr, function (k) { return s.selfReport[k]; }) : 0,
-        apply: 0,
+        implement: impl,
+        apply: appl,
         evaluate: all(checks, answered),
         revisit: all(checks, function (i) { return i.sr.sessionsOk >= 2; })
       };
@@ -171,32 +184,9 @@
   }
 
   /* ---------- 4.1 retrieval check ---------- */
-  function buildCheck(det) {
-    var id = det.getAttribute('data-id');
-    var summary = det.querySelector('summary');
-    var answerSrc = det.querySelector('.lc-answer');
-    if (!id || !summary || !answerSrc) return;
-    var meta = {
-      week: Number(det.getAttribute('data-week')) || 0, kind: 'check',
-      step: det.getAttribute('data-step') || 'evaluate', href: hrefFor(det), prompt: summary.textContent.trim()
-    };
-    Lab.seen(id, meta);
-
-    var sec = el('section', 'lc-check');
-    sec.setAttribute('data-lc-id', id);
-    sec.id = det.id || '';
-    sec.setAttribute('aria-labelledby', nid('lcq'));
-    var qid = sec.getAttribute('aria-labelledby');
-    sec.appendChild(el('span', 'lc-tag', 'Check'));
-    var h = el('h3', null, meta.prompt); h.id = qid;
-    sec.appendChild(h);
-    var last = el('p', 'lc-last');
-    sec.appendChild(last);
-    var body = el('div');
-    sec.appendChild(body);
-    var print = el('div', 'lc-print lc-answer');
-    print.appendChild(answerSrc.cloneNode(true));
-
+  /* Shared flow: ask -> reveal -> self-grade. Used on lesson pages and inline on the hub. */
+  function runCheck(o) {
+    var id = o.id, meta = o.meta, body = o.body, last = o.last;
     var conf = 0;
     function ask() {
       body.textContent = '';
@@ -241,16 +231,16 @@
       mine.appendChild(el('p', 'lc-mine', text || '(no answer — you said you don’t know yet)'));
       var model = el('div');
       model.appendChild(el('span', 'lc-label', 'Model answer'));
-      Array.prototype.forEach.call(answerSrc.childNodes, function (n) { model.appendChild(n.cloneNode(true)); });
+      o.answerNodes().forEach(function (n) { model.appendChild(n); });
       grid.appendChild(mine); grid.appendChild(model);
       ans.appendChild(grid);
       body.appendChild(ans);
       body.appendChild(el('p', 'lc-hint', 'Compare the two, then grade yourself honestly.'));
-      body.appendChild(gradeRow(function (ok) { done(text, c, ok, ans); }));
+      body.appendChild(gradeRow(function (ok) { done(text, c, ok); }));
       ans.focus();
     }
 
-    function done(text, c, ok, ans) {
+    function done(text, c, ok) {
       Lab.record(id, meta, { ok: ok, conf: c, text: text });
       var grade = body.querySelector('.lc-grade');
       if (grade) grade.remove();
@@ -260,22 +250,58 @@
       body.appendChild(res);
       var co = missCallout(c, ok);
       if (co) body.appendChild(co);
-      var again = el('button', 'secondary', 'Try again'); again.type = 'button';
-      again.addEventListener('click', ask);
-      var wrap = el('div', 'lc-actions'); wrap.appendChild(again);
-      body.appendChild(wrap);
+      if (!o.noRetry) {
+        var again = el('button', 'secondary', 'Try again'); again.type = 'button';
+        again.addEventListener('click', ask);
+        var wrap = el('div', 'lc-actions'); wrap.appendChild(again);
+        body.appendChild(wrap);
+      }
+      if (o.onRecorded) o.onRecorded(ok, c);
     }
+    return { ask: ask };
+  }
 
+  function buildCheck(det) {
+    var id = det.getAttribute('data-id');
+    var summary = det.querySelector('summary');
+    var answerSrc = det.querySelector('.lc-answer');
+    if (!id || !summary || !answerSrc) return;
+    var meta = {
+      week: Number(det.getAttribute('data-week')) || 0, kind: 'check',
+      step: det.getAttribute('data-step') || 'evaluate', href: hrefFor(det), prompt: summary.textContent.trim(),
+      answer: answerSrc.textContent.trim()
+    };
+    Lab.seen(id, meta);
+
+    var sec = el('section', 'lc-check');
+    sec.setAttribute('data-lc-id', id);
+    sec.id = det.id || '';
+    var qid = nid('lcq');
+    sec.setAttribute('aria-labelledby', qid);
+    sec.appendChild(el('span', 'lc-tag', 'Check'));
+    var h = el('h3', null, meta.prompt); h.id = qid;
+    sec.appendChild(h);
+    var last = el('p', 'lc-last');
+    sec.appendChild(last);
+    var body = el('div');
+    sec.appendChild(body);
+    var print = el('div', 'lc-print lc-answer');
+    print.appendChild(answerSrc.cloneNode(true));
+
+    var flow = runCheck({
+      id: id, meta: meta, body: body, last: last,
+      answerNodes: function () { return Array.prototype.map.call(answerSrc.childNodes, function (n) { return n.cloneNode(true); }); }
+    });
     // returning learner: show last result and a Try again button first
     var ll = lastLine(Lab.get(id));
     if (ll) {
       last.textContent = ll;
       var again = el('button', 'secondary', 'Try again'); again.type = 'button';
-      again.addEventListener('click', ask);
+      again.addEventListener('click', flow.ask);
       var wrap = el('div', 'lc-actions'); wrap.appendChild(again);
       body.appendChild(wrap);
     } else {
-      ask();
+      flow.ask();
     }
     sec.appendChild(print);
     det.parentNode.replaceChild(sec, det);
@@ -290,7 +316,8 @@
     if (!id || !prompt || !modelSrc) return;
     var meta = {
       week: Number(box.getAttribute('data-week')) || 0, kind: 'explain',
-      step: box.getAttribute('data-step') || 'explain', href: hrefFor(box), prompt: prompt
+      step: box.getAttribute('data-step') || 'explain', href: hrefFor(box), prompt: prompt,
+      answer: modelSrc.textContent.trim()
     };
     var item = Lab.seen(id, meta);
     var prior = item.log.length ? item.log[item.log.length - 1].text : '';
@@ -541,6 +568,146 @@
     if (!focus && !location.hash) setCurrent(secs[0].sec);
   }
 
+  /* ---------- 5.1 / 5.2 hub: due-for-review panel + mastery dots ---------- */
+  var STEPS = [['understand', 'Understand'], ['explain', 'Explain'], ['implement', 'Implement'], ['apply', 'Apply'], ['evaluate', 'Evaluate'], ['revisit', 'Revisit']];
+  var STATE_TEXT = { 0: 'not started', 0.5: 'in progress', 1: 'done' };
+
+  function answeredItems() {
+    var s = load();
+    return Object.keys(s.items).filter(function (id) {
+      return s.items[id].log.some(function (e) { return e.ok !== null && e.ok !== undefined; });
+    });
+  }
+  function dayName(day) {
+    var diff = day - dayOf(Date.now());
+    if (diff <= 1) return 'tomorrow';
+    var d = new Date(day * DAY + new Date().getTimezoneOffset() * 60000);
+    try { return d.toLocaleDateString(undefined, { weekday: 'long' }); } catch (e) { return 'in ' + diff + ' days'; }
+  }
+
+  function buildMastery() {
+    Array.prototype.forEach.call(document.querySelectorAll('.lc-mastery'), function (box) {
+      var planned = box.hasAttribute('data-planned');
+      var week = Number(box.getAttribute('data-week')) || 0;
+      var m = planned ? null : Lab.mastery(week);
+      var dueSteps = {};
+      if (!planned) Lab.due().forEach(function (it) { if (it.week === week) dueSteps[it.step] = true; });
+      box.textContent = '';
+      var ul = el('ul', 'lc-dots');
+      if (planned) ul.setAttribute('aria-hidden', 'true'); else ul.setAttribute('aria-label', 'Progress for Week ' + week);
+      STEPS.forEach(function (st) {
+        var v = planned ? 0 : m[st[0]];
+        var li = el('li', 'lc-dotitem');
+        var d = el('span', 'lc-dot lc-dot--' + (v === 1 ? 'full' : v === 0.5 ? 'half' : 'none') + (dueSteps[st[0]] ? ' lc-dot--due' : ''));
+        d.setAttribute('aria-hidden', 'true');
+        li.appendChild(d);
+        li.appendChild(el('span', 'lc-dl', st[1]));
+        if (!planned) {
+          var t = ': ' + STATE_TEXT[v] + (dueSteps[st[0]] ? ', review due' : '');
+          li.appendChild(el('span', 'vh', t));
+          if (dueSteps[st[0]]) li.appendChild(el('span', 'lc-duetxt', ' · due'));
+        }
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+      if (planned) box.appendChild(el('span', 'lc-planned', 'Planned'));
+    });
+  }
+
+  function buildReview() {
+    var root = document.getElementById('lc-review');
+    if (!root) return;
+    var answered = answeredItems();
+    var queue = Lab.due().sort(function (a, b) { return (b.sr.star ? 1 : 0) - (a.sr.star ? 1 : 0) || a.sr.due - b.sr.due; }).map(function (i) { return i.id; });
+    root.textContent = '';
+    root.className = 'panel lc-review';
+    if (!answered.length) {
+      if (location.protocol === 'file:') {
+        root.hidden = false; root.className = 'panel lc-review lc-review--empty';
+        root.appendChild(el('p', 'muted', 'Review cards appear here after you answer questions in a lesson. Some browsers do not share saved answers between pages opened from files; the hosted site does.'));
+      } else root.hidden = true;
+      return;
+    }
+    root.hidden = false;
+    if (!queue.length) {
+      root.className = 'panel lc-review lc-review--empty';
+      var future = answered.map(function (i) { return load().items[i].sr.due; }).sort(function (a, b) { return a - b; })[0];
+      var p = el('p', null, 'Nothing due. Next review: ' + dayName(future) + '.');
+      p.setAttribute('role', 'status');
+      root.appendChild(p);
+      return;
+    }
+    var hid = nid('lcrh');
+    root.setAttribute('aria-labelledby', hid);
+    var h = el('h2'); h.id = hid;
+    h.appendChild(document.createTextNode('Due for review '));
+    var badge = el('span', 'lc-badge', String(queue.length));
+    h.appendChild(badge);
+    root.appendChild(h);
+    var intro = el('p', null, 'Answer from memory first. Missed cards go to the end of today’s queue and come back until you get them right.');
+    root.appendChild(intro);
+    var list = el('ul', 'lc-cards');
+    root.appendChild(list);
+    var remaining = queue.length;
+    var status = el('p', 'vh'); status.setAttribute('role', 'status'); root.appendChild(status);
+
+    function updateBadge() {
+      badge.textContent = String(remaining);
+      if (!remaining) {
+        status.textContent = 'All caught up.';
+        var done = el('p', 'lc-caught', 'All caught up for today. Next review: ' + dayName(load().items[queue[0]].sr.due) + '.');
+        root.appendChild(done);
+      }
+    }
+
+    queue.forEach(function (id) {
+      var it = Lab.get(id);
+      var li = el('li', 'lc-card');
+      var top = el('div', 'lc-cardtop');
+      top.appendChild(el('span', 'lc-tag', 'Week ' + it.week));
+      if (it.sr.star) top.appendChild(el('span', 'lc-star', '★ confident miss'));
+      li.appendChild(top);
+      li.appendChild(el('p', 'lc-cardq', it.prompt));
+      var ll = lastLine(it);
+      if (ll) li.appendChild(el('p', 'lc-last', ll.replace('Last time:', 'Last:')));
+      var acts = el('div', 'lc-actions');
+      var rev = el('button', null, 'Review'); rev.type = 'button';
+      var lnk = el('a', null, 'Open in lesson'); lnk.href = it.href;
+      acts.appendChild(rev); acts.appendChild(lnk);
+      li.appendChild(acts);
+      var body = el('div', 'lc-cardbody'); li.appendChild(body);
+      var last = el('p', 'lc-last'); last.hidden = true;
+      var opened = false;
+      rev.addEventListener('click', function () {
+        if (opened) return;
+        opened = true; rev.disabled = true;
+        var flow = runCheck({
+          id: id, meta: { week: it.week, kind: it.kind, step: it.step, href: it.href, prompt: it.prompt }, body: body, last: last, noRetry: true,
+          answerNodes: function () {
+            var txt = Lab.get(id).answer;
+            if (!txt) return [el('p', null, 'Open the lesson to see the model answer.')];
+            return txt.split(/\n{2,}/).map(function (t) { return el('p', null, t); });
+          },
+          onRecorded: function (ok) {
+            if (ok === 1) {
+              li.classList.add('lc-card--clear');
+              remaining -= 1; updateBadge();
+              body.appendChild(el('p', 'lc-hint', 'Cleared for now.'));
+            } else {
+              list.appendChild(li);    // missed: back to the end of today's queue
+              var again = el('button', 'secondary', 'Try again'); again.type = 'button';
+              again.addEventListener('click', function () { again.remove(); flow.ask(); });
+              body.appendChild(el('p', 'lc-hint', 'Missed cards stay in today’s queue until you answer them correctly.'));
+              body.appendChild(again);
+            }
+          }
+        });
+        flow.ask();
+      });
+      list.appendChild(li);
+    });
+  }
+
   function init() {
     Array.prototype.forEach.call(document.querySelectorAll('details.lc-check'), buildCheck);
     Array.prototype.forEach.call(document.querySelectorAll('.lc-explain[data-prompt]'), buildExplain);
@@ -548,6 +715,8 @@
     Array.prototype.forEach.call(gates, buildPredict);
     if (gates.length) predictToggle();
     buildRail();
+    buildReview();
+    buildMastery();
     save();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
