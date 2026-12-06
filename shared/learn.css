@@ -65,10 +65,11 @@
 
 /* ---- section rail + focus mode ---- */
 .lc-layout{max-width:1340px;margin:0 auto}
-nav.lc-rail{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;max-width:1080px;margin:0 auto;padding:0 28px 8px}
-.lc-rail a{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 10px;border-left:3px solid transparent;color:var(--muted);text-decoration:none;font-weight:500}
+nav.lc-rail{display:flex;flex-wrap:wrap;gap:0 22px;align-items:center;max-width:1080px;margin:0 auto;padding:0 28px 12px}
+@media(max-width:650px){nav.lc-rail{padding-left:20px;padding-right:20px}}
+.lc-rail a{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0;border-bottom:3px solid transparent;color:var(--muted);text-decoration:none;font-weight:500}
 .lc-rail a:hover{color:var(--ink);text-decoration:underline}
-.lc-rail a[aria-current="location"]{border-left-color:var(--orange-600);color:var(--ink);font-weight:700}
+.lc-rail a[aria-current="location"]{border-bottom-color:var(--orange-600);color:var(--ink);font-weight:700}
 .lc-rail .lc-tick{color:var(--teal-700);font-weight:700}
 .lc-focus-toggle{min-height:44px}
 .lc-section[hidden]{display:none!important}
@@ -76,10 +77,13 @@ nav.lc-rail{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;max-widt
 .lc-num{width:9em;font:inherit;padding:9px;border:1px solid #71878f;border-radius:8px;margin:2px 0 8px;display:block}
 @media(min-width:1000px){
   .lc-layout{display:grid;grid-template-columns:230px minmax(0,1080px)}
-  nav.lc-rail{position:sticky;top:12px;align-self:start;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:2px;max-width:none;margin:0;padding:28px 0 12px 28px;max-height:100vh;overflow:auto}
+  .lc-rail a{padding:0 8px 0 12px;border-bottom:0;border-left:3px solid transparent}
+  .lc-rail a[aria-current="location"]{border-left-color:var(--orange-600)}
+  nav.lc-rail{position:sticky;top:12px;align-self:start;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:2px;max-width:none;margin:0;padding:28px 12px 12px 12px;max-height:100vh;overflow:auto}
   .lc-layout main{margin:0;max-width:none}
   .lc-has-rail header,.lc-has-rail footer{max-width:1340px;padding-left:258px}
 }
+@media(min-width:1340px){.lc-has-rail header,.lc-has-rail footer{padding-right:58px}}
 
 /* ---- hub: review panel + mastery dots ---- */
 .lc-review{background:var(--orange-100);border-color:#ecc9a4}
