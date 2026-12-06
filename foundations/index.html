@@ -1,8 +1,198 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A Python-based learning path through data structures and algorithms, with visual deep dives and engineering connections."><title>Week 1 — Data structures & algorithms | DSA Learning Lab</title><style>:root{--ink:#172e39;--muted:#48616b;--accent:#006b62;--soft:#e0f1ed;--line:#c4d0d2;--paper:#f5f3ed}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.65 system-ui,sans-serif}a{color:var(--accent);text-underline-offset:4px}header,main,footer{max-width:1080px;padding:28px;margin:auto}header{padding-top:45px}nav{display:flex;flex-wrap:wrap;gap:12px 25px;margin-bottom:40px}h1{font-size:clamp(2.5rem,6vw,4.5rem);line-height:1.08;letter-spacing:-.04em;max-width:850px;margin:20px 0}h2{font-size:1.8rem;line-height:1.25}h3{font-size:1.15rem}p{max-width:75ch}.eyebrow{font-size:.85rem;text-transform:uppercase;letter-spacing:.1em;font-weight:700;color:var(--accent)}.lead{font-size:1.2rem;max-width:700px}.panel{background:white;padding:30px;border:1px solid var(--line);border-radius:16px;margin-bottom:24px}.two{display:grid;grid-template-columns:1fr 1fr;gap:24px}.note{background:var(--soft);padding:18px;border-radius:10px}.button,button{display:inline-block;background:var(--accent);color:white;padding:11px 18px;border:0;border-radius:8px;font:600 1rem system-ui;text-decoration:none;min-height:44px;cursor:pointer}.secondary{background:white;color:var(--accent);border:1px solid var(--accent)}.tag{font-size:.85rem;color:var(--muted)}.row{display:grid;grid-template-columns:100px 1fr;gap:16px;padding:20px 0;border-top:1px solid var(--line)}.row h3{margin:0}.row p{margin:5px 0}.row small{color:var(--muted);font-size:.9rem}.muted{color:var(--muted)}table{border-collapse:collapse;width:100%}td,th{text-align:left;vertical-align:top;padding:12px;border-bottom:1px solid var(--line)}caption{text-align:left;font-weight:700;padding:12px}code{font-size:.95em;background:#edf2f2;padding:2px 4px;overflow-wrap:anywhere}pre{background:#edf2f2;padding:20px;overflow:auto;font-size:.95rem}pre code{padding:0}label{font-weight:650}select{font:inherit;padding:9px;border:1px solid var(--muted);border-radius:8px;max-width:100%}.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0}.cells{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:20px 0}.cell{background:#edf2f2;padding:16px 8px;text-align:center;border-radius:8px}.cell b,.cell small{display:block}.cell small{font-size:.85rem}.visited{background:var(--soft);border:2px dashed var(--accent)}.current{outline:3px solid #95400b;outline-offset:2px}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #95400b;outline-offset:4px}.skip{position:absolute;top:-100px;background:white;padding:10px}.skip:focus{top:0}.scroll{overflow:auto}summary{cursor:pointer;font-weight:700;padding:12px 0}footer{font-size:.9rem;color:var(--muted);padding-bottom:50px}@media(max-width:650px){header,main,footer{padding:20px}.panel{padding:20px}.two{grid-template-columns:1fr}.row{grid-template-columns:1fr;gap:5px}.cells{gap:6px}.cell{padding:12px 3px}}@media print{nav,button,.controls{display:none}.panel{break-inside:avoid}}</style></head><body><a class="skip" href="#main">Skip to content</a><header><nav aria-label="Main navigation"><a href="../index.html">DSA Learning Lab</a><a href="../foundations/index.html">Week 1: Foundations</a><a href="../hash-maps/index.html">Week 2: Hash maps</a></nav><div class="eyebrow">Week 1 / Foundations</div><h1>Organize the data.<br>Define the steps.</h1><p class="lead">A data structure determines how information is represented and accessed. An algorithm is a precise sequence of steps that transforms input into a result.</p></header><main id="main"><section class="panel"><h2>Two parts of the same solution</h2><div class="two"><article><h3>A data structure organizes</h3><p>A list keeps a sequence of items. A map associates keys with values. A tree represents a hierarchy. Each makes some operations easier and others more expensive.</p><p><strong>Ask:</strong> What information do I have, and which operations must be efficient?</p></article><article><h3>An algorithm acts</h3><p>A search finds an item. A sort puts items in order. A traversal visits connected nodes. An algorithm must define its steps and stopping condition clearly.</p><p><strong>Ask:</strong> What steps produce the right result, and why do they work?</p></article></div><p class="note">The choice is connected: binary search needs an ordered search space, while fast direct indexing also depends on the representation. An algorithm’s cost is not independent of its data structure.</p></section><section class="panel"><h2>A concrete problem: find a student’s name</h2><p>Suppose the input is a student ID, and the output is the matching name—or “not found.” One representation is a list of records:</p><pre><code>students = [(10, "Alice"), (18, "Bob"), (26, "Cara")]
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A Python-based learning path through data structures and algorithms, with visual deep dives and engineering connections."><title>Week 1 — Data structures & algorithms | DSA Learning Lab</title><style>:root{--ink:#172e39;--muted:#48616b;--accent:#006b62;--soft:#e0f1ed;--line:#c4d0d2;--paper:#f5f3ed}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.65 system-ui,sans-serif}a{color:var(--accent);text-underline-offset:4px}header,main,footer{max-width:1080px;padding:28px;margin:auto}header{padding-top:45px}nav{display:flex;flex-wrap:wrap;gap:12px 25px;margin-bottom:40px}h1{font-size:clamp(2.5rem,6vw,4.5rem);line-height:1.08;letter-spacing:-.04em;max-width:850px;margin:20px 0}h2{font-size:1.8rem;line-height:1.25}h3{font-size:1.15rem}p{max-width:75ch}.eyebrow{font-size:.85rem;text-transform:uppercase;letter-spacing:.1em;font-weight:700;color:var(--accent)}.lead{font-size:1.2rem;max-width:700px}.panel{background:white;padding:30px;border:1px solid var(--line);border-radius:16px;margin-bottom:24px}.two{display:grid;grid-template-columns:1fr 1fr;gap:24px}.note{background:var(--soft);padding:18px;border-radius:10px}.button,button{display:inline-block;background:var(--accent);color:white;padding:11px 18px;border:0;border-radius:8px;font:600 1rem system-ui;text-decoration:none;min-height:44px;cursor:pointer}.secondary{background:white;color:var(--accent);border:1px solid var(--accent)}.tag{font-size:.85rem;color:var(--muted)}.row{display:grid;grid-template-columns:100px 1fr;gap:16px;padding:20px 0;border-top:1px solid var(--line)}.row h3{margin:0}.row p{margin:5px 0}.row small{color:var(--muted);font-size:.9rem}.muted{color:var(--muted)}table{border-collapse:collapse;width:100%}td,th{text-align:left;vertical-align:top;padding:12px;border-bottom:1px solid var(--line)}caption{text-align:left;font-weight:700;padding:12px}code{font-size:.95em;background:#edf2f2;padding:2px 4px;overflow-wrap:anywhere}pre{background:#edf2f2;padding:20px;overflow:auto;font-size:.95rem}pre code{padding:0}label{font-weight:650}select{font:inherit;padding:9px;border:1px solid var(--muted);border-radius:8px;max-width:100%}.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0}.cells{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:20px 0}.cell{background:#edf2f2;padding:16px 8px;text-align:center;border-radius:8px}.cell b,.cell small{display:block}.cell small{font-size:.85rem}.visited{background:var(--soft);border:2px dashed var(--accent)}.current{outline:3px solid #95400b;outline-offset:2px}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #95400b;outline-offset:4px}.skip{position:absolute;top:-100px;background:white;padding:10px}.skip:focus{top:0}.scroll{overflow:auto}summary{cursor:pointer;font-weight:700;padding:12px 0}footer{font-size:.9rem;color:var(--muted);padding-bottom:50px}@media(max-width:650px){header,main,footer{padding:20px}.panel{padding:20px}.two{grid-template-columns:1fr}.row{grid-template-columns:1fr;gap:5px}.cells{gap:6px}.cell{padding:12px 3px}}@media print{nav,button,.controls{display:none}.panel{break-inside:avoid}}.muted{color:var(--muted);font-size:.92rem}.status{min-height:64px;padding:12px 16px;background:#f2f5f5;border-radius:8px}.chartwrap,.tablewrap{overflow:auto}input[type=range]{width:100%;min-height:44px;accent-color:var(--accent)}.bigo-ctl{display:flex;gap:16px 28px;flex-wrap:wrap;align-items:end;margin:16px 0}.bigo-ctl>div{min-width:220px;flex:1}.seg{display:inline-flex}.seg button{border:1px solid var(--accent);border-radius:0;background:#fff;color:var(--accent)}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0;margin-left:-1px}.seg button[aria-pressed=true]{background:var(--accent);color:#fff}.bigo-legend{display:flex;gap:8px 18px;flex-wrap:wrap;border:0;padding:0;margin:8px 0}.bigo-opt{display:inline-flex;align-items:center;gap:6px;font-weight:600;min-height:32px}.bigo-opt input{width:18px;height:18px;accent-color:var(--accent)}.bigo-sw{width:18px;height:6px;border-radius:3px;display:inline-block}.bigo-chart{width:100%;display:block;min-width:620px}.bigo-chart text{fill:var(--ink);font:13px system-ui}</style></head><body><a class="skip" href="#main">Skip to content</a><header><nav aria-label="Main navigation"><a href="../index.html">DSA Learning Lab</a><a href="../foundations/index.html">Week 1: Foundations</a><a href="../hash-maps/index.html">Week 2: Hash maps</a></nav><div class="eyebrow">Week 1 / Foundations</div><h1>Organize the data.<br>Define the steps.</h1><p class="lead">A data structure determines how information is represented and accessed. An algorithm is a precise sequence of steps that transforms input into a result.</p></header><main id="main"><section class="panel"><h2>Two parts of the same solution</h2><div class="two"><article><h3>A data structure organizes</h3><p>A list keeps a sequence of items. A map associates keys with values. A tree represents a hierarchy. Each makes some operations easier and others more expensive.</p><p><strong>Ask:</strong> What information do I have, and which operations must be efficient?</p></article><article><h3>An algorithm acts</h3><p>A search finds an item. A sort puts items in order. A traversal visits connected nodes. An algorithm must define its steps and stopping condition clearly.</p><p><strong>Ask:</strong> What steps produce the right result, and why do they work?</p></article></div><p class="note">The choice is connected: binary search needs an ordered search space, while fast direct indexing also depends on the representation. An algorithm’s cost is not independent of its data structure.</p></section><section class="panel"><h2>A concrete problem: find a student’s name</h2><p>Suppose the input is a student ID, and the output is the matching name—or “not found.” One representation is a list of records:</p><pre><code>students = [(10, "Alice"), (18, "Bob"), (26, "Cara")]
 
 def find_name(students, wanted_id):
     for student_id, name in students:
         if student_id == wanted_id:
             return name
-    return None</code></pre><p>The <strong>list</strong> is the data structure. <strong>Linear search</strong> is the algorithm: inspect records one at a time until a match is found or there are no more records.</p></section><section class="panel"><h2>Trace an algorithm, one step at a time</h2><p>Search this unsorted list of IDs. One comparison checks whether the current ID equals the target. Choose a target, then advance the search.</p><div class="controls"><label for="target">Target ID</label><select id="target"><option value="26">26 · present</option><option value="10">10 · first item</option><option value="99">99 · absent</option></select><button id="next">Compare next ID</button><button id="restart" class="secondary">Restart</button></div><div id="cells" class="cells" aria-label="List of student IDs"></div><p id="status" class="note" role="status" aria-live="polite" aria-atomic="true"></p><p class="muted">Dashed cells have been checked. The outer outline marks the latest check.</p><h3>Why is the search correct?</h3><p><strong>Invariant:</strong> before each comparison, every earlier item has been checked and none matches the target. A match is therefore valid; if the list ends, every item has been ruled out. Advancing the position guarantees termination.</p><noscript>JavaScript is needed for the step-through demo. Searching for 26 in [10, 18, 7, 26, 15] checks four items; searching for 99 checks all five.</noscript></section><section class="panel"><h2>Count how work grows</h2><p>Let <strong>n</strong> be the number of records. Linear search uses one comparison in the best case and n in the worst case. Its worst-case time is <strong>O(n)</strong>; its auxiliary space is <strong>O(1)</strong> because it needs only a few variables beyond the input.</p><p>Big-O describes an asymptotic upper bound, not seconds on a clock. Always say what n means, which case you are discussing, and what you count as one operation. Here we treat ID comparison as constant-cost.</p><div class="scroll"><table><caption>Common growth rates</caption><thead><tr><th scope="col">Rate</th><th scope="col">Intuition</th><th scope="col">Example under stated assumptions</th></tr></thead><tbody><tr><td>O(1)</td><td>Bounded work independent of n</td><td>Access an array element by a valid index</td></tr><tr><td>O(log n)</td><td>Repeatedly shrink the search space by a constant factor</td><td>Binary search in a sorted array</td></tr><tr><td>O(n)</td><td>Work proportional to input size</td><td>Scan an entire list</td></tr><tr><td>O(n log n)</td><td>Several levels of linear work</td><td>Merge sort</td></tr><tr><td>O(n²)</td><td>Compare every pair</td><td>Two full nested loops over n items</td></tr></tbody></table></div><p>Constants, memory layout, and input size still matter in real programs. First reason about growth; then measure the workload that matters.</p></section><section class="panel"><h2>Change the structure, change the trade-off</h2><p>If we repeatedly look up names by ID, a map expresses the relationship directly:</p><pre><code>students_by_id = {10: "Alice", 18: "Bob", 26: "Cara"}
-name = students_by_id.get(18)  # "Bob"</code></pre><p>With suitable hashing and constant-cost key operations, lookup is expected O(1). Building the map from n records costs expected O(n) time and O(n) additional storage. For one small lookup, a scan may be enough; for many lookups, building an index can pay off.</p><p>That speed raises a new question: <strong>how does a key tell the map where to look?</strong> Week 2 answers it, including what happens when different keys choose the same starting slot.</p><p class="note">Model the meaning, too: a map has unique keys. If several records share an ID, decide whether to reject duplicates, replace an earlier value, or store a collection of values.</p></section><section class="panel"><h2>Check your understanding</h2><details><summary>Is a Python list an algorithm?</summary><p>No. It is a data structure. Searching or sorting its contents uses an algorithm.</p></details><details><summary>Does O(1) mean “one instruction” or “always faster”?</summary><p>No. It describes growth with respect to the chosen input size. Constant work may still be substantial, and real performance depends on the workload.</p></details><details><summary>What if the search input is empty?</summary><p>The loop performs no comparisons and returns None. That is the correct “not found” result for this function.</p></details><details><summary>Why not use a hash map for everything?</summary><p>Structures support different operations and semantics. Exact-key lookup, ordered range queries, priority selection, and preserving duplicate records have different requirements.</p></details><h3>Practice before moving on</h3><p>Write the linear-search function without looking. Test the first item, last item, missing ID, and an empty list. Explain its invariant and costs. Then describe when you would replace the scan with a map.</p></section><section class="panel"><h2>Next: inside a hash map</h2><p>Explore the mechanism behind fast key-based lookup with interactive collisions, resizing, and insertion costs.</p><a class="button" href="../hash-maps/index.html">Open Week 2: Hash maps</a></section></main><footer><a href="../index.html">Back to the learning roadmap</a> · Week 1 of the DSA learning path</footer><script>const ids=[10,18,7,26,15];let position=0,done=false;const el=id=>document.getElementById(id);function draw(current=-1){el('cells').innerHTML=ids.map((v,i)=>'<div class="cell '+(i<position?'visited ':'')+(i===current?'current':'')+'"><small>index '+i+'</small><b>'+v+'</b></div>').join('');}function reset(){position=0;done=false;el('next').disabled=false;draw();el('status').textContent='Ready. Target '+el('target').value+'. No comparisons yet.';}el('next').onclick=()=>{if(done)return;const i=position++;const found=ids[i]===Number(el('target').value);done=found||position===ids.length;el('status').textContent='Comparison '+position+': ID '+ids[i]+(found?' matches. Found at index '+i+'.':done?' differs. All five checked: target not found.':' differs. Continue to the next item.');el('next').disabled=done;draw(i);};el('target').onchange=reset;el('restart').onclick=reset;reset();</script></body></html>
+    return None</code></pre><p>The <strong>list</strong> is the data structure. <strong>Linear search</strong> is the algorithm: inspect records one at a time until a match is found or there are no more records.</p></section><section class="panel"><h2>Trace an algorithm, one step at a time</h2><p>Search this unsorted list of IDs. One comparison checks whether the current ID equals the target. Choose a target, then advance the search.</p><div class="controls"><label for="target">Target ID</label><select id="target"><option value="26">26 · present</option><option value="10">10 · first item</option><option value="99">99 · absent</option></select><button id="next">Compare next ID</button><button id="restart" class="secondary">Restart</button></div><div id="cells" class="cells" aria-label="List of student IDs"></div><p id="status" class="note" role="status" aria-live="polite" aria-atomic="true"></p><p class="muted">Dashed cells have been checked. The outer outline marks the latest check.</p><h3>Why is the search correct?</h3><p><strong>Invariant:</strong> before each comparison, every earlier item has been checked and none matches the target. A match is therefore valid; if the list ends, every item has been ruled out. Advancing the position guarantees termination.</p><noscript>JavaScript is needed for the step-through demo. Searching for 26 in [10, 18, 7, 26, 15] checks four items; searching for 99 checks all five.</noscript></section><section class="panel"><h2>Count how work grows</h2><p>Let <strong>n</strong> be the number of records. Linear search uses one comparison in the best case and n in the worst case. Its worst-case time is <strong>O(n)</strong>; its auxiliary space is <strong>O(1)</strong> because it needs only a few variables beyond the input.</p><p>Big-O describes an asymptotic upper bound, not seconds on a clock. Always say what n means, which case you are discussing, and what you count as one operation. Here we treat ID comparison as constant-cost.</p><div class="scroll"><table><caption>Common growth rates</caption><thead><tr><th scope="col">Rate</th><th scope="col">Intuition</th><th scope="col">Example under stated assumptions</th></tr></thead><tbody><tr><td>O(1)</td><td>Bounded work independent of n</td><td>Access an array element by a valid index</td></tr><tr><td>O(log n)</td><td>Repeatedly shrink the search space by a constant factor</td><td>Binary search in a sorted array</td></tr><tr><td>O(n)</td><td>Work proportional to input size</td><td>Scan an entire list</td></tr><tr><td>O(n log n)</td><td>Several levels of linear work</td><td>Merge sort</td></tr><tr><td>O(n²)</td><td>Compare every pair</td><td>Two full nested loops over n items</td></tr></tbody></table></div><div id="bigo"><h3>See the growth rates</h3><p>Drag the slider to change the input size n and watch how quickly the curves pull apart. Switch to log scale to compare curves that are too far apart to see on a normal axis.</p><noscript><p class="note">Enable JavaScript for the interactive graph.</p></noscript><div class="bigo-ctl"><div><label for="bigo-n">Input size n: <output id="bigo-n-label" for="bigo-n">50</output></label><input id="bigo-n" type="range" min="2" max="1000" value="50"></div><div><span class="muted" id="bigo-scale-label">Y axis scale</span><div class="seg" role="group" aria-labelledby="bigo-scale-label"><button type="button" id="bigo-lin" aria-pressed="true">Linear</button><button type="button" id="bigo-log" aria-pressed="false">Log</button></div></div></div><fieldset class="bigo-legend"><legend class="muted">Show curves</legend></fieldset><div class="chartwrap" tabindex="0" role="region" aria-label="Big O growth chart; scroll horizontally on narrow screens"><svg id="bigo-chart" class="bigo-chart" viewBox="0 0 900 340" role="img" aria-labelledby="bigo-title"></svg></div><p id="bigo-note" class="status" role="status"></p><div class="tablewrap"><table id="bigo-table"></table></div><p class="muted">These are idealized counts: they ignore constant factors, so real running times differ. Big O tells you how the work scales, not how many milliseconds a call takes.</p></div><p>Constants, memory layout, and input size still matter in real programs. First reason about growth; then measure the workload that matters.</p></section><section class="panel"><h2>Change the structure, change the trade-off</h2><p>If we repeatedly look up names by ID, a map expresses the relationship directly:</p><pre><code>students_by_id = {10: "Alice", 18: "Bob", 26: "Cara"}
+name = students_by_id.get(18)  # "Bob"</code></pre><p>With suitable hashing and constant-cost key operations, lookup is expected O(1). Building the map from n records costs expected O(n) time and O(n) additional storage. For one small lookup, a scan may be enough; for many lookups, building an index can pay off.</p><p>That speed raises a new question: <strong>how does a key tell the map where to look?</strong> Week 2 answers it, including what happens when different keys choose the same starting slot.</p><p class="note">Model the meaning, too: a map has unique keys. If several records share an ID, decide whether to reject duplicates, replace an earlier value, or store a collection of values.</p></section><section class="panel"><h2>Check your understanding</h2><details><summary>Is a Python list an algorithm?</summary><p>No. It is a data structure. Searching or sorting its contents uses an algorithm.</p></details><details><summary>Does O(1) mean “one instruction” or “always faster”?</summary><p>No. It describes growth with respect to the chosen input size. Constant work may still be substantial, and real performance depends on the workload.</p></details><details><summary>What if the search input is empty?</summary><p>The loop performs no comparisons and returns None. That is the correct “not found” result for this function.</p></details><details><summary>Why not use a hash map for everything?</summary><p>Structures support different operations and semantics. Exact-key lookup, ordered range queries, priority selection, and preserving duplicate records have different requirements.</p></details><h3>Practice before moving on</h3><p>Write the linear-search function without looking. Test the first item, last item, missing ID, and an empty list. Explain its invariant and costs. Then describe when you would replace the scan with a map.</p></section><section class="panel"><h2>Next: inside a hash map</h2><p>Explore the mechanism behind fast key-based lookup with interactive collisions, resizing, and insertion costs.</p><a class="button" href="../hash-maps/index.html">Open Week 2: Hash maps</a></section></main><footer><a href="../index.html">Back to the learning roadmap</a> · Week 1 of the DSA learning path</footer><script>const ids=[10,18,7,26,15];let position=0,done=false;const el=id=>document.getElementById(id);function draw(current=-1){el('cells').innerHTML=ids.map((v,i)=>'<div class="cell '+(i<position?'visited ':'')+(i===current?'current':'')+'"><small>index '+i+'</small><b>'+v+'</b></div>').join('');}function reset(){position=0;done=false;el('next').disabled=false;draw();el('status').textContent='Ready. Target '+el('target').value+'. No comparisons yet.';}el('next').onclick=()=>{if(done)return;const i=position++;const found=ids[i]===Number(el('target').value);done=found||position===ids.length;el('status').textContent='Comparison '+position+': ID '+ids[i]+(found?' matches. Found at index '+i+'.':done?' differs. All five checked: target not found.':' differs. Continue to the next item.');el('next').disabled=done;draw(i);};el('target').onchange=reset;el('restart').onclick=reset;reset();</script><script>
+(function () {
+  var NS = 'http://www.w3.org/2000/svg';
+  var root = document.getElementById('bigo');
+  if (!root) return;
+
+  var CURVES = [
+    { id: 'c1', label: 'O(1)', f: function () { return 1; }, color: '#5b6b72', dash: '' },
+    { id: 'log', label: 'O(log n)', f: function (n) { return Math.max(1, Math.log2(n)); }, color: '#006b62', dash: '7 4' },
+    { id: 'n', label: 'O(n)', f: function (n) { return n; }, color: '#2545a0', dash: '' },
+    { id: 'nlogn', label: 'O(n log n)', f: function (n) { return n * Math.max(1, Math.log2(n)); }, color: '#6b3fa0', dash: '2 3' },
+    { id: 'n2', label: 'O(n²)', f: function (n) { return n * n; }, color: '#95400b', dash: '' },
+    { id: 'n3', label: 'O(n³)', f: function (n) { return n * n * n; }, color: '#b3122f', dash: '10 3 2 3' }
+  ];
+  var on = { c1: true, log: true, n: true, nlogn: true, n2: true, n3: false };
+  var n = 50;
+  var logScale = false;
+
+  var W = 900, H = 340, L = 76, R = 112, T = 16, B = 46;
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function svg(tag, attrs) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  function fmt(v) {
+    if (v >= 1e9) return (v / 1e9).toFixed(1) + 'B';
+    if (v >= 1e6) return (v / 1e6).toFixed(1) + 'M';
+    if (v >= 1000) return Math.round(v).toLocaleString('en-US');
+    if (v >= 10 || v === Math.round(v)) return String(Math.round(v));
+    return v.toFixed(1);
+  }
+
+  function niceStep(max) {
+    var raw = max / 4, pow = Math.pow(10, Math.floor(Math.log10(raw)));
+    var m = raw / pow;
+    return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * pow;
+  }
+
+  var legend = root.querySelector('.bigo-legend');
+  var slider = root.querySelector('#bigo-n');
+  var nOut = root.querySelector('#bigo-n-label');
+  var lin = root.querySelector('#bigo-lin');
+  var log = root.querySelector('#bigo-log');
+  var chart = root.querySelector('#bigo-chart');
+  var note = root.querySelector('#bigo-note');
+  var table = root.querySelector('#bigo-table');
+
+  CURVES.forEach(function (c) {
+    var lab = el('label', 'bigo-opt');
+    var cb = el('input');
+    cb.type = 'checkbox';
+    cb.checked = on[c.id];
+    var sw = el('span', 'bigo-sw');
+    sw.style.background = c.color;
+    lab.appendChild(cb);
+    lab.appendChild(sw);
+    lab.appendChild(document.createTextNode(' ' + c.label));
+    cb.addEventListener('change', function () {
+      on[c.id] = cb.checked;
+      draw();
+    });
+    legend.appendChild(lab);
+  });
+
+  slider.addEventListener('input', function () { n = Number(slider.value); draw(); });
+  function setScale(isLog) {
+    logScale = isLog;
+    lin.setAttribute('aria-pressed', String(!isLog));
+    log.setAttribute('aria-pressed', String(isLog));
+    draw();
+  }
+  lin.addEventListener('click', function () { setScale(false); });
+  log.addEventListener('click', function () { setScale(true); });
+
+  function draw() {
+    nOut.textContent = String(n);
+    var vis = CURVES.filter(function (c) { return on[c.id]; });
+    chart.textContent = '';
+
+    var yMax = 1;
+    vis.forEach(function (c) { yMax = Math.max(yMax, c.f(n)); });
+
+    var step, yTop, ticks = [];
+    if (logScale) {
+      yTop = Math.pow(10, Math.max(1, Math.ceil(Math.log10(yMax))));
+      for (var p = 1; p <= yTop; p *= 10) ticks.push(p);
+    } else {
+      step = niceStep(yMax);
+      yTop = Math.ceil(yMax / step) * step;
+      for (var v = 0; v <= yTop + 1e-9; v += step) ticks.push(v);
+    }
+    function X(x) { return L + (n === 1 ? 0 : (x - 1) / (n - 1)) * (W - L - R); }
+    function Y(v) {
+      var t = logScale ? Math.log10(Math.max(1, v)) / Math.log10(yTop) : v / yTop;
+      return H - B - t * (H - B - T);
+    }
+
+    var title = svg('title', { id: 'bigo-title' });
+    title.textContent = 'Growth of operation counts for input sizes 1 to ' + n + (logScale ? ' (log scale)' : ' (linear scale)');
+    chart.appendChild(title);
+
+    var g = svg('g', {});
+    ticks.forEach(function (tv) {
+      var y = Y(tv);
+      g.appendChild(svg('line', { x1: L, x2: W - R, y1: y, y2: y, stroke: '#dce3e4' }));
+      var t = svg('text', { x: L - 8, y: y + 4, 'text-anchor': 'end' });
+      t.textContent = fmt(tv);
+      g.appendChild(t);
+    });
+    g.appendChild(svg('line', { x1: L, x2: W - R, y1: H - B, y2: H - B, stroke: '#71878f' }));
+    g.appendChild(svg('line', { x1: L, x2: L, y1: T, y2: H - B, stroke: '#71878f' }));
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (frac) {
+      var val = 1 + Math.round(frac * (n - 1));
+      var t = svg('text', { x: X(val), y: H - B + 18, 'text-anchor': frac === 0 ? 'start' : frac === 1 ? 'end' : 'middle' });
+      t.textContent = String(val);
+      g.appendChild(t);
+    });
+    var xl = svg('text', { x: (L + W - R) / 2, y: H - 6, 'text-anchor': 'middle' });
+    xl.textContent = 'Input size n';
+    g.appendChild(xl);
+    var yl = svg('text', { x: 14, y: (T + H - B) / 2, 'text-anchor': 'middle', transform: 'rotate(-90 14 ' + ((T + H - B) / 2) + ')' });
+    yl.textContent = 'Operations (idealized' + (logScale ? ', log scale' : '') + ')';
+    g.appendChild(yl);
+    chart.appendChild(g);
+
+    var ends = [];
+    vis.forEach(function (c) {
+      var pts = [];
+      var SAMPLES = 120;
+      for (var i = 0; i <= SAMPLES; i++) {
+        var x = 1 + (n - 1) * i / SAMPLES;
+        pts.push(X(x).toFixed(1) + ',' + Y(c.f(x)).toFixed(1));
+      }
+      var attrs = { points: pts.join(' '), fill: 'none', stroke: c.color, 'stroke-width': 3, 'stroke-linejoin': 'round' };
+      if (c.dash) attrs['stroke-dasharray'] = c.dash;
+      chart.appendChild(svg('polyline', attrs));
+      ends.push({ c: c, y: Y(c.f(n)) });
+    });
+
+    ends.sort(function (a, b) { return a.y - b.y; });
+    for (var k = 1; k < ends.length; k++) {
+      if (ends[k].y - ends[k - 1].y < 15) ends[k].y = ends[k - 1].y + 15;
+    }
+    ends.forEach(function (e) {
+      var t = svg('text', { x: W - R + 8, y: Math.min(H - B - 2, e.y) + 4, fill: e.c.color, 'font-weight': '700' });
+      t.textContent = e.c.label;
+      chart.appendChild(t);
+    });
+
+    var f1 = CURVES[2].f(n), f2 = CURVES[4].f(n);
+    note.textContent = 'At n = ' + n + ', a quadratic O(n²) approach does about ' + fmt(f2) + ' operations; a linear O(n) approach does about ' + fmt(f1) + ' (' + fmt(f2 / f1) + '× fewer). That gap is why we reason about growth before we measure.';
+
+    table.textContent = '';
+    var cap = el('caption', null, 'Idealized operation counts at n = ' + n + ' (constant factors ignored)');
+    table.appendChild(cap);
+    var thead = el('thead');
+    var hr = el('tr');
+    ['Growth rate', 'Operations', 'Compared with O(n)'].forEach(function (h) {
+      var th = el('th', null, h);
+      th.setAttribute('scope', 'col');
+      hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    table.appendChild(thead);
+    var tb = el('tbody');
+    CURVES.forEach(function (c) {
+      var tr = el('tr');
+      var th = el('th', null, c.label);
+      th.setAttribute('scope', 'row');
+      tr.appendChild(th);
+      var val = c.f(n);
+      tr.appendChild(el('td', null, fmt(val)));
+      var ratio = val / f1;
+      tr.appendChild(el('td', null, ratio === 1 ? 'same' : (ratio > 1 ? fmt(ratio) + '× more' : fmt(1 / ratio) + '× fewer')));
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+  }
+
+  draw();
+})();
+</script>
+</body></html>
